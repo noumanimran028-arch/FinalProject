@@ -8,48 +8,65 @@ import ProtectedRoute from "./ProtectedRoute";
 import Login from "./Login";
 import AdminDashboard from "./AdminDashboard";
 import AdminSignupPage from "./AdminSignupPage";
+import AdminRolesPage from "./AdminRolesPage";
+
+import AdminMobileOperations from "./AdminMobileOperations";
+import AdminMobileCrud from "./AdminMobileCrud";
 import TeacherDashboard from "./TeacherDashboard";
 import StudentDashboard from "./StudentDashboard";
 import Spinner from "./Spinner";
 import "./App.css";
-import AdminMobileOperations from "./AdminMobileOperations";
-import AdminMobileCrud from "./AdminMobileCrud";
+import "./PerformanceLight.css";
+
+const MOBILE_BREAKPOINT = 768;
+
+const ADMIN_CRUD_ITEMS = [
+  { type: "department", label: "Add Department", icon: "🏛" },
+  { type: "student", label: "Add Student", icon: "🎓" },
+  { type: "teacher", label: "Add Teacher", icon: "👨‍🏫" },
+  { type: "course", label: "Add Course", icon: "📚" },
+  { type: "assign", label: "Assign Course", icon: "🔗" }
+];
+
+function isMobileViewport() {
+  return typeof window !== "undefined" && window.innerWidth <= MOBILE_BREAKPOINT;
+}
+
 function AppShell() {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState("");
   const [loading, setLoading] = useState(true);
   const [departments, setDepartments] = useState([]);
-  const [sidebarOpen, setSidebarOpen] = useState(true); // desktop: open by default
+  const [sidebarOpen, setSidebarOpen] = useState(() => !isMobileViewport());
 
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  // Desktop → keep sidebar open when navigating
-  // Mobile → close sidebar (drawer) when navigating
   useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+    if (isMobileViewport()) {
       setSidebarOpen(false);
     }
   }, [pathname]);
 
-  // Lock body scroll on mobile when drawer open
   useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth <= 768 && sidebarOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
+    if (!sidebarOpen || !isMobileViewport()) {
       document.body.style.overflow = "";
+      return;
     }
-    return () => { document.body.style.overflow = ""; };
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [sidebarOpen]);
 
-  // Auto-adjust on resize
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth <= 768) {
-        setSidebarOpen(false);
-      } else {
-        setSidebarOpen(true);
-      }
+      setSidebarOpen(!isMobileViewport());
     };
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
@@ -59,6 +76,7 @@ function AppShell() {
     if (!fbUser) {
       setUser(null);
       setRole("");
+      setDepartments([]);
       setLoading(false);
       return;
     }
@@ -102,10 +120,11 @@ function AppShell() {
 
   useEffect(() => { refreshDepartments(); }, [refreshDepartments]);
 
-  const handleLoginSuccess = (loggedInUser) => {
+  const handleLoginSuccess = useCallback((loggedInUser) => {
     if (!loggedInUser) {
       setUser(null);
       setRole("");
+      setDepartments([]);
       return;
     }
     const resolvedRole = (loggedInUser.role || "").toLowerCase();
@@ -114,22 +133,29 @@ function AppShell() {
     if (resolvedRole === "admin") navigate("/admin", { replace: true });
     else if (resolvedRole === "teacher") navigate("/teacher", { replace: true });
     else if (resolvedRole === "student") navigate("/student", { replace: true });
-  };
+  }, [navigate]);
 
   const handleLogout = async () => {
-    if (secondaryAuth.currentUser) await signOut(secondaryAuth).catch(() => {});
-    if (auth.currentUser) await signOut(auth).catch(() => {});
+    if (secondaryAuth.currentUser) await signOut(secondaryAuth).catch(() => { });
+    if (auth.currentUser) await signOut(auth).catch(() => { });
     setUser(null);
     setRole("");
+    setDepartments([]);
     setSidebarOpen(false);
     navigate("/login", { replace: true });
   };
 
   const homeRedirect =
     role === "admin" ? "/admin"
-    : role === "teacher" ? "/teacher"
-    : role === "student" ? "/student"
-    : "/login";
+      : role === "teacher" ? "/teacher"
+        : role === "student" ? "/student"
+          : "/login";
+
+  const closeSidebarOnMobile = () => {
+    if (isMobileViewport()) {
+      setSidebarOpen(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -143,10 +169,6 @@ function AppShell() {
 
   return (
     <div className={`nx-app-shell ${user ? "has-sidebar" : ""} ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
-
-      {/* ============================================================
-          MOBILE TOPBAR (only mobile — hidden on desktop via CSS)
-          ============================================================ */}
       {user && (
         <header className="nx-mobile-topbar">
           <button
@@ -168,14 +190,8 @@ function AppShell() {
         </header>
       )}
 
-      {/* ============================================================
-          SIDEBAR (desktop + mobile)
-          - Desktop: fixed left sidebar (260px)
-          - Mobile:  slide-in drawer from left (280px)
-          ============================================================ */}
       {user && (
         <>
-          {/* Backdrop — mobile only */}
           <div
             className={`nx-sidebar-backdrop ${sidebarOpen ? "is-open" : ""}`}
             onClick={() => setSidebarOpen(false)}
@@ -209,11 +225,7 @@ function AppShell() {
                     <Link
                       to="/admin"
                       className={`nx-sidebar-link ${pathname === "/admin" ? "active" : ""}`}
-                      onClick={() => {
-                        if (typeof window !== "undefined" && window.innerWidth <= 768) {
-                          setSidebarOpen(false);
-                        }
-                      }}
+                      onClick={closeSidebarOnMobile}
                     >
                       <span className="nx-sidebar-icon">🏛</span>
                       <span className="nx-sidebar-link-text">Admin Dashboard</span>
@@ -221,14 +233,26 @@ function AppShell() {
                     <Link
                       to="/admin/signup"
                       className={`nx-sidebar-link ${pathname === "/admin/signup" ? "active" : ""}`}
-                      onClick={() => {
-                        if (typeof window !== "undefined" && window.innerWidth <= 768) {
-                          setSidebarOpen(false);
-                        }
-                      }}
+                      onClick={closeSidebarOnMobile}
                     >
                       <span className="nx-sidebar-icon">➕</span>
                       <span className="nx-sidebar-link-text">Sign Up User</span>
+                    </Link>
+                    <Link
+                      to="/admin/roles"
+                      className={`nx-sidebar-link ${pathname === "/admin/roles" ? "active" : ""}`}
+                      onClick={closeSidebarOnMobile}
+                    >
+                      <span className="nx-sidebar-icon">👥</span>
+                      <span className="nx-sidebar-link-text">Users &amp; Roles</span>
+                    </Link>
+                    <Link
+                      to="/admin/mobile/operations"
+                      className={`nx-sidebar-link ${pathname === "/admin/mobile/operations" ? "active" : ""}`}
+                      onClick={closeSidebarOnMobile}
+                    >
+                      <span className="nx-sidebar-icon">⚙️</span>
+                      <span className="nx-sidebar-link-text">All CRUD Operations</span>
                     </Link>
                   </>
                 )}
@@ -237,11 +261,7 @@ function AppShell() {
                   <Link
                     to="/teacher"
                     className={`nx-sidebar-link ${pathname === "/teacher" ? "active" : ""}`}
-                    onClick={() => {
-                      if (typeof window !== "undefined" && window.innerWidth <= 768) {
-                        setSidebarOpen(false);
-                      }
-                    }}
+                    onClick={closeSidebarOnMobile}
                   >
                     <span className="nx-sidebar-icon">👨‍🏫</span>
                     <span className="nx-sidebar-link-text">Teacher Dashboard</span>
@@ -252,17 +272,34 @@ function AppShell() {
                   <Link
                     to="/student"
                     className={`nx-sidebar-link ${pathname === "/student" ? "active" : ""}`}
-                    onClick={() => {
-                      if (typeof window !== "undefined" && window.innerWidth <= 768) {
-                        setSidebarOpen(false);
-                      }
-                    }}
+                    onClick={closeSidebarOnMobile}
                   >
                     <span className="nx-sidebar-icon">🎓</span>
                     <span className="nx-sidebar-link-text">Student Dashboard</span>
                   </Link>
                 )}
               </div>
+
+              {role === "admin" && (
+                <div className="nx-sidebar-section">
+                  <span className="nx-sidebar-section-label">CRUD ACTIONS</span>
+
+                  {ADMIN_CRUD_ITEMS.map(({ type, label, icon }) => {
+                    const targetPath = `/admin/mobile/crud/${type}`;
+                    return (
+                      <Link
+                        key={type}
+                        to={targetPath}
+                        className={`nx-sidebar-link ${pathname === targetPath ? "active" : ""}`}
+                        onClick={closeSidebarOnMobile}
+                      >
+                        <span className="nx-sidebar-icon">{icon}</span>
+                        <span className="nx-sidebar-link-text">{label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </nav>
 
             <div className="nx-sidebar-footer">
@@ -287,10 +324,6 @@ function AppShell() {
         </>
       )}
 
-      {/* ============================================================
-          DESKTOP: FLOATING "SHOW SIDEBAR" BUTTON
-          - Appears when sidebar closed on desktop
-          ============================================================ */}
       {user && !sidebarOpen && (
         <button
           type="button"
@@ -306,68 +339,71 @@ function AppShell() {
       <main className="nx-app-main">
         <Routes>
           <Route path="/" element={<Navigate to={homeRedirect} replace />} />
+
           <Route
             path="/login"
             element={user && role ? <Navigate to={homeRedirect} replace /> : <Login onLoginSuccess={handleLoginSuccess} />}
           />
+
           <Route
             path="/admin"
             element={
-              <ProtectedRoute user={user} role={role} allowedRoles={["admin"]} loading={loading}>
-                <AdminDashboard user={user} onLogout={handleLogout} />
+              <ProtectedRoute user={user} role={role} userRole={role} allowedRoles={["admin"]} loading={loading}>
+                <AdminDashboard user={user} userRole={role} onLogout={handleLogout} />
               </ProtectedRoute>
             }
           />
           <Route
             path="/admin/signup"
             element={
-              <ProtectedRoute user={user} role={role} allowedRoles={["admin"]} loading={loading}>
-                <AdminSignupPage adminUid={user?.uid} departments={departments} onCreated={refreshDepartments} />
+              <ProtectedRoute user={user} role={role} userRole={role} allowedRoles={["admin"]} loading={loading}>
+                <AdminSignupPage adminUid={user?.uid} userRole={role} departments={departments} onCreated={refreshDepartments} />
               </ProtectedRoute>
             }
           />
           <Route
-  path="/admin"
-  element={
-    <ProtectedRoute user={user} role={role} allowedRoles={["admin"]} loading={loading}>
-      <AdminDashboard user={user} onLogout={handleLogout} />
-    </ProtectedRoute>
-  }
-/>
+            path="/admin/mobile/operations"
+            element={
+              <ProtectedRoute user={user} role={role} userRole={role} allowedRoles={["admin"]} loading={loading}>
+                <AdminMobileOperations user={user} userRole={role} onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/mobile/crud/:type"
+            element={
+              <ProtectedRoute user={user} role={role} userRole={role} allowedRoles={["admin"]} loading={loading}>
+                <AdminMobileCrud user={user} userRole={role} onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/roles"
+            element={
+              <ProtectedRoute user={user} role={role} allowedRoles={["admin"]} loading={loading}>
+                <AdminRolesPage user={user} onBackToDashboard={() => navigate("/admin")} />
+              </ProtectedRoute>
+            }
+          />
 
-{/* ADD THESE TWO ROUTES */}
-<Route
-  path="/admin/mobile/operations"
-  element={
-    <ProtectedRoute user={user} role={role} allowedRoles={["admin"]} loading={loading}>
-      <AdminMobileOperations user={user} onLogout={handleLogout} />
-    </ProtectedRoute>
-  }
-/>
-<Route
-  path="/admin/mobile/crud/:type"
-  element={
-    <ProtectedRoute user={user} role={role} allowedRoles={["admin"]} loading={loading}>
-      <AdminMobileCrud user={user} onLogout={handleLogout} />
-    </ProtectedRoute>
-  }
-/>
           <Route
             path="/teacher"
             element={
-              <ProtectedRoute user={user} role={role} allowedRoles={["teacher"]} loading={loading}>
-                <TeacherDashboard user={user} onLogout={handleLogout} />
+              <ProtectedRoute user={user} role={role} userRole={role} allowedRoles={["teacher"]} loading={loading}>
+                <TeacherDashboard user={user} userRole={role} onLogout={handleLogout} />
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/student"
             element={
-              <ProtectedRoute user={user} role={role} allowedRoles={["student"]} loading={loading}>
-                <StudentDashboard user={user} onLogout={handleLogout} />
+              <ProtectedRoute user={user} role={role} userRole={role} allowedRoles={["student"]} loading={loading}>
+                <StudentDashboard user={user} userRole={role} onLogout={handleLogout} />
               </ProtectedRoute>
             }
           />
+
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

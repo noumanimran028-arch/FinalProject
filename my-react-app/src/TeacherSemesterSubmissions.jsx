@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { getAssignments } from "./lmsApi";
+import { parseStoredAttachment, downloadStoredAttachment } from "./attachmentCodec";
 import Spinner from "./Spinner";
 import "./TeacherSemesterSubmissions.css";
 
@@ -109,6 +110,7 @@ export default function TeacherSemesterSubmissions({
                         <div className="tss-list">
                             {assignments.map((a) => {
                                 const subs = a.submissions || [];
+                                const descParsed = parseStoredAttachment(a.description || "", `assignment-${a.id}`);
                                 return (
                                     <div key={`${a.departmentId}-${a.semesterId}-${a.id}`} className="tss-card">
                                         <div className="tss-card-top">
@@ -118,7 +120,20 @@ export default function TeacherSemesterSubmissions({
                                                     {a.departmentName} • {a.semesterName} • Course #{a.courseId}
                                                     {a.dueDate ? ` • Due: ${a.dueDate}` : ""}
                                                 </p>
-                                                {a.description && <p>{a.description}</p>}
+                                                {a.description && (
+                                                    descParsed.isFile ? (
+                                                        <button
+                                                            type="button"
+                                                            className="tss-id"
+                                                            style={{ cursor: "pointer", marginTop: "6px" }}
+                                                            onClick={() => downloadStoredAttachment(a.description, descParsed.fileName)}
+                                                        >
+                                                            Download Brief ({descParsed.fileName})
+                                                        </button>
+                                                    ) : (
+                                                        <p>{a.description}</p>
+                                                    )
+                                                )}
                                             </div>
                                             <span className="tss-id">
                                                 {subs.length} Submission{subs.length === 1 ? "" : "s"}
@@ -127,12 +142,31 @@ export default function TeacherSemesterSubmissions({
 
                                         {subs.length ? (
                                             <div className="tss-subs">
-                                                {subs.map((s) => (
-                                                    <div key={`${a.id}-${s.uid || s.studentId}`} className="tss-sub">
-                                                        <strong>{s.studentName} (ID / Roll #{s.studentId})</strong>
-                                                        <p>{s.solutionText}</p>
-                                                    </div>
-                                                ))}
+                                                {subs.map((s) => {
+                                                    const subParsed = parseStoredAttachment(
+                                                        s.solutionText || "",
+                                                        `submission-${s.studentId || "student"}`
+                                                    );
+                                                    return (
+                                                        <div key={`${a.id}-${s.uid || s.studentId}`} className="tss-sub">
+                                                            <strong>{s.studentName} (ID / Roll #{s.studentId})</strong>
+                                                            {subParsed.isFile ? (
+                                                                <div>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="tss-id"
+                                                                        style={{ cursor: "pointer", marginTop: "6px" }}
+                                                                        onClick={() => downloadStoredAttachment(s.solutionText, subParsed.fileName)}
+                                                                    >
+                                                                        Download Solution ({subParsed.fileName})
+                                                                    </button>
+                                                                </div>
+                                                            ) : (
+                                                                <p>{s.solutionText}</p>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
                                         ) : (
                                             <small style={{ color: "var(--color-muted)" }}>

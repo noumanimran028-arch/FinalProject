@@ -1,10 +1,10 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { adminLogin, getDepartments, getStudents, getTeachers, getCourses } from "./lmsApi";
 import Spinner from "./Spinner";
 import "./AdminMobileOperations.css";
 
-export default function AdminMobileOperations({ user, onLogout }) {
+export default function AdminMobileOperations({ user }) {
     const navigate = useNavigate();
     const uid = user?.uid;
 
@@ -20,7 +20,11 @@ export default function AdminMobileOperations({ user, onLogout }) {
         try {
             setLoading(true);
             setError("");
-            await adminLogin(uid);
+            const authKey = `nx_admin_auth_${uid}`;
+            if (!sessionStorage.getItem(authKey)) {
+                await adminLogin(uid);
+                sessionStorage.setItem(authKey, "1");
+            }
             const [d, s, t, c] = await Promise.all([
                 getDepartments(uid),
                 getStudents(uid),
@@ -40,67 +44,40 @@ export default function AdminMobileOperations({ user, onLogout }) {
 
     useEffect(() => { loadData(); }, [loadData]);
 
-    // ---- Determine which operations are enabled ----
+    const cards = useMemo(() => {
+        const hasDepartments = departments.length > 0;
+        const hasSemesters = departments.some((d) => (d.semesters || []).length > 0);
+        const canAssign = teachers.length > 0 && courses.length > 0;
+
+        const list = [{
+            key: "department",
+            title: "+ Department",
+            sub: hasDepartments ? "Add another faculty" : "Create first faculty",
+            icon: "🏛"
+        }];
+
+        if (hasSemesters) {
+            list.push(
+                { key: "student", title: "+ Student", sub: "Enroll student", icon: "🎓" },
+                { key: "teacher", title: "+ Teacher", sub: "Add instructor", icon: "👨‍🏫" },
+                { key: "course", title: "+ Course", sub: "Add subject", icon: "📚" }
+            );
+        }
+
+        if (canAssign) {
+            list.push({
+                key: "assign",
+                title: "Assign Faculty",
+                sub: "Map teacher to course",
+                icon: "🔗",
+                fullWidth: true
+            });
+        }
+        return list;
+    }, [departments, teachers.length, courses.length]);
+
     const hasDepartments = departments.length > 0;
     const hasSemesters = departments.some((d) => (d.semesters || []).length > 0);
-    const hasStudents = students.length > 0;
-    const hasTeachers = teachers.length > 0;
-    const hasCourses = courses.length > 0;
-
-    // Assign Faculty needs at least one teacher AND one course
-    const canAssign = hasTeachers && hasCourses;
-
-    // Build the cards list dynamically
-    const cards = [];
-
-    // Always show + Department (users need to create first one)
-    cards.push({
-        key: "department",
-        title: "+ Department",
-        sub: hasDepartments ? "Add another faculty" : "Create first faculty",
-        icon: "🏛"
-    });
-
-    // + Student enabled only if department + semester exist
-    if (hasSemesters) {
-        cards.push({
-            key: "student",
-            title: "+ Student",
-            sub: "Enroll student",
-            icon: "🎓"
-        });
-    }
-
-    // + Teacher enabled only if department + semester exist
-    if (hasSemesters) {
-        cards.push({
-            key: "teacher",
-            title: "+ Teacher",
-            sub: "Add instructor",
-            icon: "👨‍🏫"
-        });
-    }
-
-    // + Course enabled only if department + semester exist
-    if (hasSemesters) {
-        cards.push({
-            key: "course",
-            title: "+ Course",
-            sub: "Add subject",
-            icon: "📚"
-        });
-    }
-
-    // Assign Faculty enabled only if teachers + courses exist
-    if (canAssign) {
-        cards.push({
-            key: "assign",
-            title: "Assign Faculty",
-            sub: "Map teacher to course",
-            icon: "🔗",
-            fullWidth: true
-        });
-    }
 
     if (!uid) {
         return (
@@ -124,11 +101,7 @@ export default function AdminMobileOperations({ user, onLogout }) {
     return (
         <div className="amo-page">
             <header className="amo-topbar">
-                <button
-                    type="button"
-                    className="amo-back-btn"
-                    onClick={() => navigate("/admin")}
-                >
+                <button type="button" className="amo-back-btn" onClick={() => navigate("/admin")}>
                     ← Back to Dashboard
                 </button>
                 <div className="amo-pill">
@@ -150,7 +123,6 @@ export default function AdminMobileOperations({ user, onLogout }) {
                 </div>
             )}
 
-            {/* Hint when no semesters exist yet */}
             {!hasSemesters && hasDepartments && (
                 <div className="amo-hint">
                     <strong>⚠ Next step:</strong> Add a semester to a department first, then you can add students, teachers, and courses.

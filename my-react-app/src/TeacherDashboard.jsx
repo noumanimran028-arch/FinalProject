@@ -1,59 +1,149 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import { getTeacherProfileData, getTeacherDepartments } from "./lmsApi";
 import TeacherAssignmentsPage from "./TeacherAssignmentsPage";
 import TeacherNotesPage from "./TeacherNotesPage";
 import Spinner from "./Spinner";
 import "./TeacherDashboard.css";
 
+const TEACHER_SEM_STORAGE_KEY = "nx_teacher_selected_semester_v1";
+
+function readStoredSemesterKey() {
+    try {
+        return sessionStorage.getItem(TEACHER_SEM_STORAGE_KEY) || "";
+    } catch {
+        return "";
+    }
+}
+
 export default function TeacherDashboard({ user, onLogout }) {
     const uid = user?.uid || "";
+    const location = useLocation();
+
     const [profile, setProfile] = useState(null);
+    const [courses, setCourses] = useState([]);
     const [departments, setDepartments] = useState([]);
-    const [selectedScope, setSelectedScope] = useState({ departmentId: "", semesterId: "" });
+    const [activeCourseId, setActiveCourseId] = useState(null);
+    const [activePage, setActivePage] = useState("hub");
+    const [selectedScopeKey, setSelectedScopeKey] = useState(() => readStoredSemesterKey());
+    const [pendingAction, setPendingAction] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [activePage, setActivePage] = useState("hub");
 
     const loadScopeData = useCallback(async () => {
         if (!uid) { setLoading(false); return; }
         try {
-            setLoading(true); setError("");
+            setLoading(true);
+            setError("");
             const [meData, deptData] = await Promise.all([
                 getTeacherProfileData(uid),
-                getTeacherDepartments(uid)
+                getTeacherDepartments(uid),
             ]);
             setProfile(meData.teacher);
-            const deptList = deptData.departments || [];
-            setDepartments(deptList);
-
-            setSelectedScope((prev) => {
-                const defaultDept =
-                    deptList.find((d) => String(d.id) === String(prev.departmentId)) ||
-                    deptList.find((d) => String(d.id) === String(meData.teacher?.departmentId)) ||
-                    deptList[0];
-                const deptIdStr = defaultDept ? String(defaultDept.id) : "";
-                const semList = defaultDept?.semesters || [];
-                const defaultSem =
-                    semList.find((s) => String(s.id) === String(prev.semesterId)) ||
-                    semList.find((s) => String(s.id) === String(meData.teacher?.semesterId)) ||
-                    semList[0];
-                return { departmentId: deptIdStr, semesterId: defaultSem ? String(defaultSem.id) : "" };
-            });
-        } catch (err) { setError(err.message); }
-        finally { setLoading(false); }
+            setCourses(meData.courses || []);
+            setDepartments(deptData.departments || []);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
     }, [uid]);
 
-    useEffect(() => { loadScopeData(); }, [loadScopeData]);
+    useEffect(() => {
+        loadScopeData();
+    }, [loadScopeData]);
 
-    const selectedDept = useMemo(
-        () => departments.find((d) => String(d.id) === String(selectedScope.departmentId)),
-        [departments, selectedScope.departmentId]
+    useEffect(() => {
+        const navState = location.state;
+        if (!navState) return;
+
+        const keyFromState =
+            navState.semesterKey ||
+            (navState.departmentId != null && navState.semesterId != null
+                ? `${navState.departmentId}::${navState.semesterId}`
+                : "");
+
+        if (keyFromState) {
+            setSelectedScopeKey(keyFromState);
+            try {
+                sessionStorage.setItem(TEACHER_SEM_STORAGE_KEY, keyFromState);
+            } catch {
+                // ignore storage errors
+            }
+        }
+
+        if (navState.teacherAction) {
+            setPendingAction(navState.teacherAction);
+        }
+    }, [location.state]);
+
+    const departmentMap = useMemo(() => {
+        const map = new Map();
+        for (const d of departments) map.set(String(d.id), d);
+        return map;
+    }, [departments]);
+
+    const groupedCourses = useMemo(() => {
+        const groups = new Map();
+        for (const c of courses) {
+            const deptId = String(c.departmentId ?? "");
+            const semId = String(c.semesterId ?? "");
+            const dept = departmentMap.get(deptId);
+            const sem = dept?.semesters?.find((s) => String(s.id) === semId);
+            const deptName = c.departmentName || dept?.name || "Department";
+            const semName = c.semesterName || sem?.name || "Semester";
+            const key = `${deptId}::${semId}`;
+            let group = groups.get(key);
+            if (!group) {
+                group = {
+                    key,
+                    departmentId: deptId,
+                    departmentName: deptName,
+                    semesterId: semId,
+                    semesterName: semName,
+                    courses: [],
+                };
+                groups.set(key, group);
+            }
+            group.courses.push(c);
+        }
+        return Array.from(groups.values());
+    }, [courses, departmentMap]);
+
+    const visibleGroups = useMemo(() => {
+        if (!selectedScopeKey) return groupedCourses;
+        const filtered = groupedCourses.filter((g) => g.key === selectedScopeKey);
+        return filtered.length ? filtered : groupedCourses;
+    }, [groupedCourses, selectedScopeKey]);
+
+    const visibleCourses = useMemo(
+        () => visibleGroups.flatMap((g) => g.courses),
+        [visibleGroups]
     );
-    const semesters = useMemo(() => selectedDept?.semesters || [], [selectedDept]);
-    const selectedSemester = useMemo(
-        () => semesters.find((s) => String(s.id) === String(selectedScope.semesterId)),
-        [semesters, selectedScope.semesterId]
+
+    useEffect(() => {
+        if (!pendingAction || !visibleCourses.length) return;
+        const firstCourse = visibleCourses[0];
+        setActiveCourseId(firstCourse.id);
+        if (pendingAction === "upload-notes") {
+            setActivePage("notes");
+        } else {
+            // "upload-assignment" or "submitted-assignments"
+            setActivePage("assignments");
+        }
+        setPendingAction("");
+    }, [pendingAction, visibleCourses]);
+
+    const activeCourse = useMemo(
+        () => courses.find((c) => String(c.id) === String(activeCourseId)) || null,
+        [courses, activeCourseId]
     );
+
+    const goBackToHub = useCallback(() => {
+        setActivePage("hub");
+        setActiveCourseId(null);
+        setPendingAction("");
+    }, []);
 
     if (!uid) {
         return (
@@ -74,24 +164,32 @@ export default function TeacherDashboard({ user, onLogout }) {
         );
     }
 
-    if (activePage === "assignments") {
+    if (activePage === "assignments" && activeCourse) {
         return (
             <TeacherAssignmentsPage
                 user={user}
-                departmentId={selectedScope.departmentId}
-                semesterId={selectedScope.semesterId}
-                onBackToDashboard={() => { setActivePage("hub"); loadScopeData(); }}
+                departmentId={String(activeCourse.departmentId)}
+                semesterId={String(activeCourse.semesterId)}
+                courseId={String(activeCourse.id)}
+                courseName={activeCourse.name || activeCourse.courseName || ""}
+                departmentName={activeCourse.departmentName || ""}
+                semesterName={activeCourse.semesterName || ""}
+                onBackToDashboard={goBackToHub}
             />
         );
     }
 
-    if (activePage === "notes") {
+    if (activePage === "notes" && activeCourse) {
         return (
             <TeacherNotesPage
                 user={user}
-                departmentId={selectedScope.departmentId}
-                semesterId={selectedScope.semesterId}
-                onBackToDashboard={() => { setActivePage("hub"); loadScopeData(); }}
+                departmentId={String(activeCourse.departmentId)}
+                semesterId={String(activeCourse.semesterId)}
+                courseId={String(activeCourse.id)}
+                courseName={activeCourse.name || activeCourse.courseName || ""}
+                departmentName={activeCourse.departmentName || ""}
+                semesterName={activeCourse.semesterName || ""}
+                onBackToDashboard={goBackToHub}
             />
         );
     }
@@ -112,47 +210,108 @@ export default function TeacherDashboard({ user, onLogout }) {
                         <strong>{profile?.name || user?.name || "Teacher"}</strong>
                     </div>
                     {onLogout && (
-                        <button type="button" className="td-btn-logout" onClick={onLogout}>Logout</button>
+                        <button
+                            type="button"
+                            className="td-btn-logout"
+                            onClick={(e) => { e.preventDefault(); onLogout?.(); }}
+                        >
+                            Logout
+                        </button>
                     )}
                 </div>
             </header>
 
             {error && <div className="td-empty">{error}</div>}
 
-            <section className="td-kpis">
-                <div className="td-kpi">
-                    <span>Department</span>
-                    <h3>{selectedDept?.name || "—"}</h3>
-                    <small>ID: {selectedDept?.id ?? "—"}</small>
-                </div>
-                <div className="td-kpi">
-                    <span>Semester</span>
-                    <h3>{selectedSemester?.name || "—"}</h3>
-                    <small>ID: {selectedSemester?.id ?? "—"}</small>
-                </div>
-                <div className="td-kpi">
-                    <span>Status</span>
-                    <h3>{loading ? "Loading..." : "Active"}</h3>
-                    <small>Session Online</small>
-                </div>
-                <div className="td-kpi">
-                    <span>Role</span>
-                    <h3>Teacher</h3>
-                    <small>Faculty Member</small>
-                </div>
-            </section>
-
             <section className="td-panel" style={{ marginBottom: 20 }}>
-                <span className="td-kicker">QUICK ACTIONS</span>
-                <h2 style={{ margin: "4px 0 14px" }}>Manage Your Courses</h2>
-                <div className="td-quick-actions">
-                    <button type="button" className="td-btn-primary" onClick={() => setActivePage("assignments")}>
-                        📝 Assignments
-                    </button>
-                    <button type="button" className="td-btn-primary td-btn-secondary" onClick={() => setActivePage("notes")}>
-                        📚 Notes
-                    </button>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+                    <div>
+                        <span className="td-kicker">MY COURSES</span>
+                        <h2 style={{ margin: "4px 0 0" }}>
+                            Your Assigned Courses
+                            <span className="td-count-badge">{visibleCourses.length}</span>
+                        </h2>
+                    </div>
+
+                    {groupedCourses.length > 1 && (
+                        <select
+                            value={selectedScopeKey}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                setSelectedScopeKey(val);
+                                try {
+                                    if (val) sessionStorage.setItem(TEACHER_SEM_STORAGE_KEY, val);
+                                    else sessionStorage.removeItem(TEACHER_SEM_STORAGE_KEY);
+                                } catch {
+                                    // ignore
+                                }
+                            }}
+                            style={{ padding: "8px 12px" }}
+                        >
+                            <option value="">All Semesters</option>
+                            {groupedCourses.map((g) => (
+                                <option key={g.key} value={g.key}>
+                                    {g.departmentName} • {g.semesterName}
+                                </option>
+                            ))}
+                        </select>
+                    )}
                 </div>
+
+                {visibleCourses.length === 0 ? (
+                    <div className="td-empty">
+                        You have no assigned courses at the moment.
+                    </div>
+                ) : (
+                    visibleGroups.map((group) => (
+                        <div className="td-semester-block" key={group.key}>
+                            <div className="td-semester-header">
+                                <span className="td-semester-dept">{group.departmentName}</span>
+                                <span className="td-semester-name">{group.semesterName}</span>
+                                <span className="td-semester-count">
+                                    {group.courses.length} {group.courses.length === 1 ? "course" : "courses"}
+                                </span>
+                            </div>
+
+                            <div className="td-courses-grid">
+                                {group.courses.map((course) => {
+                                    const name = course.name || course.courseName || course.title || "Untitled Course";
+                                    return (
+                                        <div className="td-course-card" key={course.id}>
+                                            <h4 className="td-course-name">{name}</h4>
+                                            <div className="td-course-actions">
+                                                <button
+                                                    type="button"
+                                                    className="td-course-action-btn primary"
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        e.stopPropagation();
+                                                        setActiveCourseId(course.id);
+                                                        setActivePage("assignments");
+                                                    }}
+                                                >
+                                                    📝 Assignments
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="td-course-action-btn secondary"
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        e.stopPropagation();
+                                                        setActiveCourseId(course.id);
+                                                        setActivePage("notes");
+                                                    }}
+                                                >
+                                                    📚 Notes
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    ))
+                )}
             </section>
         </div>
     );

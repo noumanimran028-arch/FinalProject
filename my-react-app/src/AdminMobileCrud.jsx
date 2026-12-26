@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState, useCallback, useMemo } from "react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
     adminLogin, getDepartments, getStudents, getTeachers, getCourses,
     addDepartment, addStudent, addTeacher, addCourse, assignTeacher,
@@ -17,7 +17,6 @@ const EMPTY_TEACHER = { departmentId: "", semesterId: "", teacherId: "", name: "
 const EMPTY_COURSE = { departmentId: "", semesterId: "", courseId: "", name: "" };
 const EMPTY_ASSIGN = { departmentId: "", semesterId: "", courseId: "", teacherId: "" };
 
-// Which form tab and roster tab to show for each operation type
 const TAB_MAP = {
     department: { formTab: "department", dataTab: null, title: "Department", showRoster: false },
     student: { formTab: "student", dataTab: "students", title: "Student", showRoster: true },
@@ -26,25 +25,59 @@ const TAB_MAP = {
     assign: { formTab: "assign", dataTab: null, title: "Assign Faculty", showRoster: false }
 };
 
-export default function AdminMobileCrud({ user, onLogout }) {
+const SCOPE_KEY = "nx_mobile_crud_scope_v1";
+const DATA_CACHE_PREFIX = "nx_admin_data_v1_";
+
+function readScopeState() {
+    try {
+        return JSON.parse(sessionStorage.getItem(SCOPE_KEY) || "{}");
+    } catch {
+        return {};
+    }
+}
+
+function readDataCache(uid) {
+    if (!uid) return null;
+    try {
+        const raw = sessionStorage.getItem(`${DATA_CACHE_PREFIX}${uid}`);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function writeDataCache(uid, payload) {
+    if (!uid) return;
+    try {
+        sessionStorage.setItem(`${DATA_CACHE_PREFIX}${uid}`, JSON.stringify(payload));
+    } catch {
+        // ignore storage quota errors
+    }
+}
+
+export default function AdminMobileCrud({ user }) {
     const uid = user?.uid;
     const navigate = useNavigate();
+    const location = useLocation();
     const { type } = useParams();
+    const persisted = useMemo(() => readScopeState(), []);
+    const initialCache = useMemo(() => readDataCache(uid), [uid]);
 
     const config = TAB_MAP[type] || TAB_MAP.department;
 
-    const [departments, setDepartments] = useState([]);
-    const [students, setStudents] = useState([]);
-    const [teachers, setTeachers] = useState([]);
-    const [courses, setCourses] = useState([]);
+    const [departments, setDepartments] = useState(initialCache?.departments || []);
+    const [students, setStudents] = useState(initialCache?.students || []);
+    const [teachers, setTeachers] = useState(initialCache?.teachers || []);
+    const [courses, setCourses] = useState(initialCache?.courses || []);
 
-    const [selectedDepartmentId, setSelectedDepartmentId] = useState("");
-    const [selectedSemesterId, setSelectedSemesterId] = useState("");
+    const [selectedDepartmentId, setSelectedDepartmentId] = useState(persisted.deptId || "");
+    const [selectedSemesterId, setSelectedSemesterId] = useState(persisted.semId || "");
+    const [showAll, setShowAll] = useState(Boolean(persisted.showAll));
     const [editingRecord, setEditingRecord] = useState(null);
 
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(Boolean(uid) && !initialCache);
     const [actionLoading, setActionLoading] = useState(false);
 
     const [department, setDepartment] = useState(EMPTY_DEPT);
@@ -56,26 +89,63 @@ export default function AdminMobileCrud({ user, onLogout }) {
     const activeFormTab = config.formTab;
     const activeDataTab = config.dataTab || "students";
 
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(SCOPE_KEY, JSON.stringify({
+                deptId: selectedDepartmentId,
+                semId: selectedSemesterId,
+                showAll
+            }));
+        } catch {
+            // ignore storage errors
+        }
+    }, [selectedDepartmentId, selectedSemesterId, showAll]);
+
     const loadData = useCallback(async () => {
         const [d, s, t, c] = await Promise.all([
             getDepartments(uid), getStudents(uid), getTeachers(uid), getCourses(uid)
         ]);
-        setDepartments(d.departments || []);
-        setStudents(s.students || []);
-        setTeachers(t.teachers || []);
-        setCourses(c.courses || []);
+        const fresh = {
+            departments: d.departments || [],
+            students: s.students || [],
+            teachers: t.teachers || [],
+            courses: c.courses || []
+        };
+        setDepartments(fresh.departments);
+        setStudents(fresh.students);
+        setTeachers(fresh.teachers);
+        setCourses(fresh.courses);
+        writeDataCache(uid, fresh);
     }, [uid]);
 
     useEffect(() => {
         if (!uid) { setLoading(false); return; }
+        let active = true;
+        const cached = readDataCache(uid);
+        if (cached) {
+            setDepartments(cached.departments || []);
+            setStudents(cached.students || []);
+            setTeachers(cached.teachers || []);
+            setCourses(cached.courses || []);
+            setLoading(false);
+        }
         (async () => {
             try {
-                setLoading(true);
-                await adminLogin(uid);
+                if (!cached) setLoading(true);
+                const authKey = `nx_admin_auth_${uid}`;
+                if (!sessionStorage.getItem(authKey)) {
+                    await adminLogin(uid);
+                    sessionStorage.setItem(authKey, "1");
+                }
+                if (!active) return;
                 await loadData();
-            } catch (err) { setError(err.message); }
-            finally { setLoading(false); }
+            } catch (err) {
+                if (active) setError(err.message);
+            } finally {
+                if (active) setLoading(false);
+            }
         })();
+        return () => { active = false; };
     }, [uid, loadData]);
 
     useEffect(() => {
@@ -85,7 +155,10 @@ export default function AdminMobileCrud({ user, onLogout }) {
         }
     }, [departments, selectedDepartmentId]);
 
-    const selectedDepartment = departments.find((d) => String(d.id) === selectedDepartmentId);
+    const selectedDepartment = useMemo(
+        () => departments.find((d) => String(d.id) === selectedDepartmentId),
+        [departments, selectedDepartmentId]
+    );
     const semesters = selectedDepartment?.semesters || [];
 
     useEffect(() => {
@@ -95,23 +168,71 @@ export default function AdminMobileCrud({ user, onLogout }) {
         }
     }, [semesters, selectedSemesterId]);
 
-    const selectedSemester = semesters.find((s) => String(s.id) === selectedSemesterId);
+    const selectedSemester = useMemo(
+        () => semesters.find((s) => String(s.id) === selectedSemesterId),
+        [semesters, selectedSemesterId]
+    );
 
-    const scope = (items) =>
-        items.filter(
-            (i) => String(i.departmentId) === selectedDepartmentId &&
-                   String(i.semesterId) === selectedSemesterId
-        );
+    const applyEditTarget = useCallback((recordType, target, meta) => {
+        setEditingRecord(meta);
+        if (target.departmentId != null) setSelectedDepartmentId(String(target.departmentId));
+        if (target.semesterId != null) setSelectedSemesterId(String(target.semesterId));
 
-    const visibleStudents = scope(students);
-    const visibleTeachers = scope(teachers);
-    const visibleCourses = scope(courses);
+        if (recordType === "student") {
+            setStudent({
+                departmentId: String(target.departmentId ?? ""),
+                semesterId: String(target.semesterId ?? ""),
+                studentId: String(target.id ?? ""),
+                name: target.name || "",
+                role: target.role || "Student",
+                uid: target.uid || ""
+            });
+        } else if (recordType === "teacher") {
+            setTeacher({
+                departmentId: String(target.departmentId ?? ""),
+                semesterId: String(target.semesterId ?? ""),
+                teacherId: String(target.id ?? ""),
+                name: target.name || "",
+                uid: target.uid || ""
+            });
+        } else if (recordType === "course") {
+            setCourse({
+                departmentId: String(target.departmentId ?? ""),
+                semesterId: String(target.semesterId ?? ""),
+                courseId: String(target.id ?? ""),
+                name: target.name || ""
+            });
+        }
+    }, []);
 
-    async function runAction(action, reset) {
+    useEffect(() => {
+        const editState = location.state?.editingRecord;
+        const target = location.state?.item;
+        if (!editState || !target || editState.type !== type) return;
+        applyEditTarget(type, target, editState);
+    }, [location.state, type, applyEditTarget]);
+
+    const scope = useCallback(
+        (items) => showAll
+            ? items
+            : items.filter(
+                (i) => String(i.departmentId) === selectedDepartmentId &&
+                       String(i.semesterId) === selectedSemesterId
+            ),
+        [showAll, selectedDepartmentId, selectedSemesterId]
+    );
+
+    const visibleStudents = useMemo(() => scope(students), [scope, students]);
+    const visibleTeachers = useMemo(() => scope(teachers), [scope, teachers]);
+    const visibleCourses = useMemo(() => scope(courses), [scope, courses]);
+
+    async function runAction(action, reset, nextScope) {
         try {
             setActionLoading(true); setError(""); setMessage("");
             await action();
             await loadData();
+            if (nextScope?.departmentId) setSelectedDepartmentId(String(nextScope.departmentId));
+            if (nextScope?.semesterId) setSelectedSemesterId(String(nextScope.semesterId));
             reset?.();
             setEditingRecord(null);
             setMessage("Operation completed successfully!");
@@ -120,38 +241,9 @@ export default function AdminMobileCrud({ user, onLogout }) {
     }
 
     function handleEditRecord(recordType, item, index) {
-        const target =
-            recordType === "student" ? visibleStudents[index] ?? item
-            : recordType === "teacher" ? visibleTeachers[index] ?? item
-            : visibleCourses[index] ?? item;
-
-        setEditingRecord({ type: recordType, originalId: target.id, index });
-
-        if (recordType === "student") {
-            setStudent({
-                departmentId: String(target.departmentId),
-                semesterId: String(target.semesterId),
-                studentId: String(target.id),
-                name: target.name || "",
-                role: target.role || "Student",
-                uid: target.uid || ""
-            });
-        } else if (recordType === "teacher") {
-            setTeacher({
-                departmentId: String(target.departmentId),
-                semesterId: String(target.semesterId),
-                teacherId: String(target.id),
-                name: target.name || "",
-                uid: target.uid || ""
-            });
-        } else if (recordType === "course") {
-            setCourse({
-                departmentId: String(target.departmentId),
-                semesterId: String(target.semesterId),
-                courseId: String(target.id),
-                name: target.name || ""
-            });
-        }
+        const list = recordType === "student" ? visibleStudents : recordType === "teacher" ? visibleTeachers : visibleCourses;
+        const target = list[index] ?? item;
+        applyEditTarget(recordType, target, { type: recordType, originalId: target.id, index });
     }
 
     function handleCancelEdit() {
@@ -180,7 +272,8 @@ export default function AdminMobileCrud({ user, onLogout }) {
             e.preventDefault();
             runAction(
                 () => addDepartment(uid, { id: Number(department.id), name: department.name }),
-                () => setDepartment(EMPTY_DEPT)
+                () => setDepartment(EMPTY_DEPT),
+                { departmentId: department.id }
             );
         },
         onEnrollStudent: (e) => {
@@ -194,11 +287,10 @@ export default function AdminMobileCrud({ user, onLogout }) {
                 role: student.role || "Student",
                 uid: student.uid
             };
-            if (editingRecord?.type === "student") {
-                runAction(() => updateStudent(uid, editingRecord.originalId, payload), () => setStudent(EMPTY_STUDENT));
-            } else {
-                runAction(() => addStudent(uid, payload), () => setStudent(EMPTY_STUDENT));
-            }
+            const fn = editingRecord?.type === "student"
+                ? () => updateStudent(uid, editingRecord.originalId, payload)
+                : () => addStudent(uid, payload);
+            runAction(fn, () => setStudent(EMPTY_STUDENT), { departmentId: student.departmentId, semesterId: student.semesterId });
         },
         onRegisterTeacher: (e) => {
             e.preventDefault();
@@ -210,11 +302,10 @@ export default function AdminMobileCrud({ user, onLogout }) {
                 name: teacher.name,
                 uid: teacher.uid
             };
-            if (editingRecord?.type === "teacher") {
-                runAction(() => updateTeacher(uid, editingRecord.originalId, payload), () => setTeacher(EMPTY_TEACHER));
-            } else {
-                runAction(() => addTeacher(uid, payload), () => setTeacher(EMPTY_TEACHER));
-            }
+            const fn = editingRecord?.type === "teacher"
+                ? () => updateTeacher(uid, editingRecord.originalId, payload)
+                : () => addTeacher(uid, payload);
+            runAction(fn, () => setTeacher(EMPTY_TEACHER), { departmentId: teacher.departmentId, semesterId: teacher.semesterId });
         },
         onAddCourse: (e) => {
             e.preventDefault();
@@ -225,11 +316,10 @@ export default function AdminMobileCrud({ user, onLogout }) {
                 id: Number(course.courseId),
                 name: course.name
             };
-            if (editingRecord?.type === "course") {
-                runAction(() => updateCourse(uid, editingRecord.originalId, payload), () => setCourse(EMPTY_COURSE));
-            } else {
-                runAction(() => addCourse(uid, payload), () => setCourse(EMPTY_COURSE));
-            }
+            const fn = editingRecord?.type === "course"
+                ? () => updateCourse(uid, editingRecord.originalId, payload)
+                : () => addCourse(uid, payload);
+            runAction(fn, () => setCourse(EMPTY_COURSE), { departmentId: course.departmentId, semesterId: course.semesterId });
         },
         onAssignTeacher: (e) => {
             e.preventDefault();
@@ -247,18 +337,15 @@ export default function AdminMobileCrud({ user, onLogout }) {
                     teacherId: Number(assignment.teacherId),
                     teacherName: selectedTeacher.name
                 }),
-                () => setAssignment(EMPTY_ASSIGN)
+                () => setAssignment(EMPTY_ASSIGN),
+                { departmentId: assignment.departmentId, semesterId: assignment.semesterId }
             );
         }
     };
 
     const sharedRosterProps = {
-        showAll: false,
-        selectedDepartment,
-        selectedSemester,
-        students: visibleStudents,
-        teachers: visibleTeachers,
-        courses: visibleCourses,
+        showAll, selectedDepartment, selectedSemester,
+        students: visibleStudents, teachers: visibleTeachers, courses: visibleCourses,
         onEditStudent: (item, idx) => handleEditRecord("student", item, idx),
         onDeleteStudent: (item) => handleDeleteRecord("student", item),
         onEditTeacher: (item, idx) => handleEditRecord("teacher", item, idx),
@@ -321,22 +408,73 @@ export default function AdminMobileCrud({ user, onLogout }) {
             )}
 
             <div className="amc-content">
-                {/* Only show the form — tabs are hidden via CSS */}
                 <DashboardForms
                     activeTab={activeFormTab}
                     setActiveTab={() => {}}
                     {...sharedFormProps}
                 />
 
-                {/* Show roster only if this type has records to show */}
                 {config.showRoster && (
-                    <div>
+                    <section className="amc-filter-card" aria-label="Filter Roster">
+                        <div className="amc-filter-head">
+                            <div>
+                                <span className="amc-kicker">ROSTER SCOPE</span>
+                                <h3>Department &amp; Semester</h3>
+                            </div>
+                            <button
+                                type="button"
+                                className="amc-scope-btn"
+                                onClick={() => setShowAll((prev) => !prev)}
+                            >
+                                {showAll
+                                    ? "Filter by Semester"
+                                    : `View All (${students.length + teachers.length + courses.length})`}
+                            </button>
+                        </div>
+
+                        {!showAll && (
+                            <div className="amc-filter-grid">
+                                <div className="amc-field">
+                                    <label htmlFor="amc-dept">Department</label>
+                                    <select
+                                        id="amc-dept"
+                                        value={selectedDepartmentId}
+                                        onChange={(e) => {
+                                            setSelectedDepartmentId(e.target.value);
+                                            setSelectedSemesterId("");
+                                        }}
+                                    >
+                                        <option value="">Select Department</option>
+                                        {departments.map((d) => (
+                                            <option key={d.id} value={d.id}>{d.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                {selectedDepartment && (
+                                    <div className="amc-field">
+                                        <label htmlFor="amc-sem">Semester</label>
+                                        <select
+                                            id="amc-sem"
+                                            value={selectedSemesterId}
+                                            onChange={(e) => setSelectedSemesterId(e.target.value)}
+                                        >
+                                            <option value="">Select Semester</option>
+                                            {semesters.map((s) => (
+                                                <option key={s.id} value={s.id}>{s.name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
                         <DashboardRoster
                             activeTab={activeDataTab}
                             setActiveTab={() => {}}
                             {...sharedRosterProps}
                         />
-                    </div>
+                    </section>
                 )}
             </div>
         </div>

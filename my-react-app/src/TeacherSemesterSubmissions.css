@@ -1,5 +1,6 @@
 /* ============================================================
-   TeacherSemesterSubmissions.css — Final Light Purple Glass
+   TeacherSemesterSubmissions.css — CLEAR MIRROR GLASS · Rich Purple
+   Bold dark text · Purple glass select bars
    ============================================================ */
 
    :root {
@@ -9,24 +10,42 @@
     --tss-accent: #38bdf8;
     --tss-accent-dark: #3b82f6;
   
-    --tss-bg: #4a3f96;
-    --tss-surface: rgba(255, 255, 255, 0.14);
-    --tss-surface-2: rgba(255, 255, 255, 0.08);
-    --tss-border: rgba(233, 213, 255, 0.35);
-    --tss-border-strong: rgba(233, 213, 255, 0.65);
+    --tss-bg: #a78bfa;
   
-    --tss-text: #ffffff;
-    --tss-muted: rgba(243, 232, 255, 0.92);
+    --tss-surface: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 40%, rgba(255,255,255,0.12) 100%);
+    --tss-surface-2: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 100%);
+    --tss-surface-hover: linear-gradient(135deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.10) 40%, rgba(255,255,255,0.18) 100%);
   
-    --tss-success: #4ade80;
-    --tss-danger: #f87171;
+    --tss-border: rgba(255, 255, 255, 0.60);
+    --tss-border-strong: rgba(255, 255, 255, 0.95);
+  
+    --tss-text: #0f0a1f;
+    --tss-muted: #2e1065;
+    --tss-dim: #4c1d95;
+  
+    --tss-success: #15803d;
+    --tss-danger: #b91c1c;
     --tss-danger-soft: rgba(239, 68, 68, 0.22);
   
     --tss-radius-md: 12px;
     --tss-radius-lg: 16px;
   
-    --tss-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.20);
-    --tss-shadow-md: 0 6px 20px rgba(0, 0, 0, 0.30);
+    --tss-shadow-sm:
+      0 20px 50px rgba(76, 29, 149, 0.32),
+      0 6px 16px rgba(76, 29, 149, 0.22),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.30),
+      inset 0 1px 0 rgba(255, 255, 255, 0.90),
+      inset 0 -1px 0 rgba(200, 180, 255, 0.45),
+      inset 2px 3px 8px rgba(255, 255, 255, 0.40),
+      inset -3px -4px 10px rgba(170, 140, 240, 0.30);
+    --tss-shadow-md:
+      0 40px 90px rgba(76, 29, 149, 0.42),
+      0 12px 30px rgba(76, 29, 149, 0.30),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      inset 0 -1px 0 rgba(200, 180, 255, 0.50),
+      inset 3px 4px 10px rgba(255, 255, 255, 0.50),
+      inset -4px -6px 14px rgba(170, 140, 240, 0.40);
   
     --tss-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --tss-font-serif: "Source Serif 4", Georgia, serif;
@@ -35,27 +54,43 @@
   /* ---------- Panel ---------- */
   .tss-panel {
     background: var(--tss-surface);
-    border: 1px solid var(--tss-border);
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    border: 1.5px solid var(--tss-border);
     border-radius: var(--tss-radius-lg);
     padding: 20px;
     margin-top: 20px;
     font-family: var(--tss-font-sans);
-    color: #fff;
+    font-weight: 600;
+    color: var(--tss-text);
     box-shadow: var(--tss-shadow-sm);
+    position: relative;
+    overflow: hidden;
+  }
+  .tss-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--tss-radius-lg);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    pointer-events: none;
   }
   
   .tss-header { margin-bottom: 16px; }
   .tss-header h2 {
     margin: 4px 0 0;
-    font-size: 1.15rem;
+    font-size: 1.2rem;
+    font-weight: 800;
     font-family: var(--tss-font-serif);
-    color: #fff;
+    color: #0f0a1f;
+    letter-spacing: -0.3px;
   }
   .tss-kicker {
-    font-size: 0.68rem;
-    font-weight: 700;
+    font-size: 0.72rem;
+    font-weight: 800;
     letter-spacing: 0.08em;
-    color: #f3e8ff;
+    color: #4c1d95;
+    text-transform: uppercase;
   }
   
   /* ---------- Semester selector ---------- */
@@ -67,36 +102,42 @@
     margin-bottom: 18px;
   }
   .tss-field label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--tss-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #2e1065;
   }
   .tss-field select {
     padding: 10px 12px;
     border-radius: 10px;
-    border: 1px solid var(--tss-border);
-    background: var(--tss-surface-2);
+    border: 1.5px solid rgba(168, 85, 247, 0.55);
+    background: linear-gradient(180deg, rgba(196, 181, 253, 0.45) 0%, rgba(167, 139, 250, 0.30) 100%);
+    backdrop-filter: blur(6px) saturate(180%);
+    -webkit-backdrop-filter: blur(6px) saturate(180%);
     font-family: inherit;
-    font-size: 0.9rem;
-    color: #fff;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f0a1f;
+    box-shadow:
+      inset 0 1px 2px rgba(255, 255, 255, 0.65),
+      inset 0 -2px 4px rgba(124, 58, 237, 0.20),
+      0 4px 10px rgba(76, 29, 149, 0.20);
     transition: border-color 0.18s ease, background 0.18s ease;
+    appearance: none;
+    -webkit-appearance: none;
   }
   .tss-field select option {
-    background: #4a3f96;
-    color: #fff;
+    background: #e9d5ff;
+    color: #0f0a1f;
+    font-weight: 700;
   }
   .tss-field select:focus {
     outline: none;
-    background: rgba(255, 255, 255, 0.14);
-    border-color: #a855f7;
+    border-color: #7c3aed;
+    background: linear-gradient(180deg, rgba(196, 181, 253, 0.65) 0%, rgba(167, 139, 250, 0.45) 100%);
   }
   
   /* ---------- Assignments list ---------- */
-  .tss-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
+  .tss-list { display: flex; flex-direction: column; gap: 12px; }
   
   .tss-card {
     display: flex;
@@ -104,11 +145,18 @@
     gap: 10px;
     padding: 16px;
     border-radius: var(--tss-radius-md);
-    border: 1px solid var(--tss-border);
+    border: 1.5px solid var(--tss-border);
     background: var(--tss-surface-2);
-    transition: border-color 0.18s ease;
+    backdrop-filter: blur(4px) saturate(180%);
+    -webkit-backdrop-filter: blur(4px) saturate(180%);
+    box-shadow: var(--tss-shadow-sm);
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
   }
-  .tss-card:hover { border-color: #a855f7; }
+  .tss-card:hover {
+    border-color: var(--tss-border-strong);
+    background: var(--tss-surface);
+    transform: translateY(-2px);
+  }
   
   .tss-card-top {
     display: flex;
@@ -119,13 +167,15 @@
   }
   .tss-card-top h4 {
     margin: 0;
-    font-size: 0.98rem;
-    color: #fff;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0f0a1f;
   }
   .tss-card-top p {
     margin: 4px 0 0;
-    font-size: 0.8rem;
-    color: var(--tss-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #4c1d95;
     line-height: 1.4;
   }
   
@@ -134,12 +184,17 @@
     align-items: center;
     padding: 4px 10px;
     border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, #7c3aed, #3b82f6);
+    font-size: 0.75rem;
+    font-weight: 800;
+    background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+    border: 1px solid rgba(255, 255, 255, 0.65);
     color: #fff;
     white-space: nowrap;
     flex-shrink: 0;
+    box-shadow:
+      0 3px 0 -1px rgba(124, 58, 237, 0.55),
+      0 6px 10px rgba(124, 58, 237, 0.40),
+      inset 0 1px 2px rgba(255, 255, 255, 0.55);
   }
   
   /* ---------- Submissions ---------- */
@@ -148,37 +203,44 @@
     flex-direction: column;
     gap: 8px;
     padding-top: 10px;
-    border-top: 1px dashed var(--tss-border);
+    border-top: 1.5px dashed rgba(124, 58, 237, 0.35);
   }
   
   .tss-sub {
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--tss-surface-2);
+    backdrop-filter: blur(4px) saturate(180%);
+    -webkit-backdrop-filter: blur(4px) saturate(180%);
     padding: 12px 14px;
     border-radius: 10px;
-    border: 1px solid var(--tss-border);
+    border: 1.5px solid var(--tss-border);
+    box-shadow: var(--tss-shadow-sm);
   }
   .tss-sub strong {
-    font-size: 0.88rem;
-    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #0f0a1f;
     display: block;
   }
   .tss-sub p {
     margin: 6px 0 0;
     white-space: pre-wrap;
-    font-size: 0.85rem;
+    font-size: 0.88rem;
+    font-weight: 600;
     line-height: 1.55;
-    color: #fff;
+    color: #0f0a1f;
   }
   
   /* ---------- Empty / toast ---------- */
   .tss-empty {
     padding: 24px;
     text-align: center;
-    border: 1px dashed rgba(233, 213, 255, 0.65);
+    border: 1.5px dashed var(--tss-border-strong);
     border-radius: var(--tss-radius-md);
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(243, 232, 255, 0.92);
-    font-size: 0.9rem;
+    background: var(--tss-surface-2);
+    color: #4c1d95;
+    font-size: 0.92rem;
+    font-weight: 700;
+    box-shadow: var(--tss-shadow-sm);
   }
   
   .tss-toast {
@@ -188,15 +250,29 @@
     padding: 12px 16px;
     border-radius: var(--tss-radius-md);
     margin-bottom: 14px;
-    font-weight: 600;
-    font-size: 0.88rem;
-    border: 1px solid transparent;
+    font-weight: 700;
+    font-size: 0.9rem;
+    border: 1.5px solid transparent;
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    box-shadow: var(--tss-shadow-sm);
   }
   .tss-toast.error {
-    background: var(--tss-danger-soft);
-    color: #fca5a5;
-    border-color: rgba(248, 113, 113, 0.55);
+    background: linear-gradient(180deg, rgba(252, 165, 165, 0.55) 0%, rgba(239, 68, 68, 0.30) 100%);
+    color: #7f1d1d;
+    border-color: rgba(185, 28, 28, 0.65);
   }
+  
+  .tss-panel select,
+  .tss-panel input,
+  .tss-panel textarea {
+    border-radius: 10px;
+    font-weight: 700;
+    color: #0f0a1f;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .tss-panel select option { background: #e9d5ff; color: #0f0a1f; font-weight: 700; }
   
   /* ---------- Responsive ---------- */
   @media (max-width: 768px) {
@@ -207,22 +283,17 @@
     }
     .tss-field { max-width: 100%; }
     .tss-card { padding: 14px; }
-    .tss-card-top {
-      flex-direction: column;
-      gap: 8px;
-    }
+    .tss-card-top { flex-direction: column; gap: 8px; }
     .tss-id { align-self: flex-start; }
   }
-  
   @media (max-width: 480px) {
     .tss-panel { padding: 12px; }
     .tss-card { padding: 12px; }
-    .tss-card-top h4 { font-size: 0.92rem; }
+    .tss-card-top h4 { font-size: 0.96rem; }
     .tss-sub { padding: 10px 12px; }
-    .tss-sub strong { font-size: 0.82rem; }
-    .tss-sub p { font-size: 0.8rem; }
+    .tss-sub strong { font-size: 0.86rem; }
+    .tss-sub p { font-size: 0.84rem; }
   }
-  
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

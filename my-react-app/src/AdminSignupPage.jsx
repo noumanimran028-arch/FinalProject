@@ -5,7 +5,7 @@ import { secondaryAuth, db } from "./firebaseConfig";
 import "./AdminSignupPage.css";
 
 export default function AdminSignupPage({ departments = [], onCreated }) {
-  const [roleType, setRoleType] = useState("student"); // "student" | "teacher"
+  const [roleType, setRoleType] = useState("student");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,7 +28,6 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
     try {
       setLoading(true);
 
-      // 1. Firebase Auth mein naya user banao (Admin session safe rahega)
       const cred = await createUserWithEmailAndPassword(
         secondaryAuth,
         email.trim(),
@@ -39,22 +38,19 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
 
       const trimmedName = name.trim();
       const trimmedEmail = email.trim();
-      const deptNum = Number(departmentId);
-      const semNum = Number(semesterId);
 
-      // 2. Firestore 'users' collection mein profile save karo (C++ backend touch nahi hoga)
       await setDoc(doc(db, "users", uid), {
         uid,
         name: trimmedName,
         email: trimmedEmail,
         role: roleType,
-        departmentId: deptNum,
-        semesterId: semNum
+        departmentId: Number(departmentId),
+        semesterId: Number(semesterId)
       });
 
       setSavedUid(uid);
       setMessage(
-        `${roleType === "student" ? "Student" : "Teacher"} (${trimmedName}) ka Firebase account ban gaya! UID: ${uid}`
+        `${roleType === "student" ? "Student" : "Teacher"} account created for ${trimmedName}. UID: ${uid}`
       );
 
       setName("");
@@ -63,7 +59,7 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
       await onCreated?.(uid);
     } catch (err) {
       await signOut(secondaryAuth).catch(() => {});
-      setError(err.message || "Sign up mein masla aaya.");
+      setError(err.message || "Unable to complete sign up.");
     } finally {
       setLoading(false);
     }
@@ -82,23 +78,25 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
       </header>
 
       {message && (
-        <div className="nx-toast nx-toast-success">
+        <div className="nx-toast nx-toast-success" role="status">
           <span>✓</span>
           <p>{message}</p>
         </div>
       )}
 
       {error && (
-        <div className="nx-toast nx-toast-error">
+        <div className="nx-toast nx-toast-error" role="alert">
           <span>!</span>
           <p>{error}</p>
         </div>
       )}
 
       <section className="nx-panel">
-        <div className="nx-tabs">
+        <div className="nx-tabs" role="tablist">
           <button
             type="button"
+            role="tab"
+            aria-selected={roleType === "student"}
             className={`nx-tab ${roleType === "student" ? "active" : ""}`}
             onClick={() => setRoleType("student")}
           >
@@ -106,6 +104,8 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={roleType === "teacher"}
             className={`nx-tab ${roleType === "teacher" ? "active" : ""}`}
             onClick={() => setRoleType("teacher")}
           >
@@ -116,8 +116,9 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
         <form className="nx-form" onSubmit={handleSignup}>
           <div className="nx-form-row">
             <div className="nx-field">
-              <label>Full Name</label>
+              <label htmlFor="su-name">Full Name</label>
               <input
+                id="su-name"
                 type="text"
                 placeholder={roleType === "student" ? "e.g. Muhammad Nouman" : "e.g. Dr. Ayesha Khan"}
                 value={name}
@@ -127,8 +128,9 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
             </div>
 
             <div className="nx-field">
-              <label>Department</label>
+              <label htmlFor="su-dept">Department</label>
               <select
+                id="su-dept"
                 value={departmentId}
                 onChange={(e) => {
                   setDepartmentId(e.target.value);
@@ -148,8 +150,9 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
 
           <div className="nx-form-row">
             <div className="nx-field">
-              <label>Semester</label>
+              <label htmlFor="su-sem">Semester</label>
               <select
+                id="su-sem"
                 value={semesterId}
                 onChange={(e) => setSemesterId(e.target.value)}
                 required
@@ -165,8 +168,9 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
             </div>
 
             <div className="nx-field">
-              <label>Email</label>
+              <label htmlFor="su-email">Email</label>
               <input
+                id="su-email"
                 type="email"
                 placeholder="user@university.edu"
                 value={email}
@@ -178,8 +182,9 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
 
           <div className="nx-form-row">
             <div className="nx-field">
-              <label>Password</label>
+              <label htmlFor="su-password">Password</label>
               <input
+                id="su-password"
                 type="password"
                 minLength={6}
                 placeholder="Set password (min 6 chars)"
@@ -192,8 +197,8 @@ export default function AdminSignupPage({ departments = [], onCreated }) {
 
           {savedUid && (
             <div className="nx-field">
-              <label>Saved Firebase UID</label>
-              <input type="text" readOnly value={savedUid} />
+              <label htmlFor="su-uid">Saved Firebase UID</label>
+              <input id="su-uid" type="text" readOnly value={savedUid} />
             </div>
           )}
 

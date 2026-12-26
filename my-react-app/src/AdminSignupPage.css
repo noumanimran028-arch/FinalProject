@@ -1,5 +1,6 @@
 /* ============================================================
-   AdminSignupPage.css — Final Light Purple Glass
+   AdminSignupPage.css — CLEAR MIRROR GLASS · Rich Purple
+   Bold dark text · Purple glass select bars
    ============================================================ */
 
    :root {
@@ -8,24 +9,46 @@
     --su-primary-soft: rgba(168, 85, 247, 0.16);
     --su-accent: #38bdf8;
     --su-accent-dark: #3b82f6;
-    --su-bg: #4a3f96;
-    --su-surface: rgba(255, 255, 255, 0.14);
-    --su-surface-2: rgba(255, 255, 255, 0.08);
-    --su-border: rgba(233, 213, 255, 0.35);
-    --su-border-strong: rgba(233, 213, 255, 0.65);
-    --su-text: #ffffff;
-    --su-muted: rgba(243, 232, 255, 0.92);
-    --su-dim: rgba(233, 213, 255, 0.72);
-    --su-success: #4ade80;
+    --su-bg: #a78bfa;
+  
+    --su-surface: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 40%, rgba(255,255,255,0.12) 100%);
+    --su-surface-2: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 100%);
+    --su-surface-hover: linear-gradient(135deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.10) 40%, rgba(255,255,255,0.18) 100%);
+  
+    --su-border: rgba(255, 255, 255, 0.60);
+    --su-border-strong: rgba(255, 255, 255, 0.95);
+  
+    --su-text: #0f0a1f;
+    --su-muted: #2e1065;
+    --su-dim: #4c1d95;
+  
+    --su-success: #15803d;
     --su-success-soft: rgba(34, 197, 94, 0.22);
-    --su-danger: #f87171;
+    --su-danger: #b91c1c;
     --su-danger-soft: rgba(239, 68, 68, 0.22);
+  
     --su-radius-sm: 8px;
     --su-radius-md: 12px;
     --su-radius-lg: 16px;
     --su-radius-xl: 20px;
-    --su-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.20);
-    --su-shadow-md: 0 6px 20px rgba(0, 0, 0, 0.30);
+  
+    --su-shadow-sm:
+      0 20px 50px rgba(76, 29, 149, 0.32),
+      0 6px 16px rgba(76, 29, 149, 0.22),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.30),
+      inset 0 1px 0 rgba(255, 255, 255, 0.90),
+      inset 0 -1px 0 rgba(200, 180, 255, 0.45),
+      inset 2px 3px 8px rgba(255, 255, 255, 0.40),
+      inset -3px -4px 10px rgba(170, 140, 240, 0.30);
+    --su-shadow-md:
+      0 40px 90px rgba(76, 29, 149, 0.42),
+      0 12px 30px rgba(76, 29, 149, 0.30),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      inset 0 -1px 0 rgba(200, 180, 255, 0.50),
+      inset 3px 4px 10px rgba(255, 255, 255, 0.50),
+      inset -4px -6px 14px rgba(170, 140, 240, 0.40);
+  
     --su-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --su-font-serif: "Source Serif 4", Georgia, serif;
   }
@@ -35,11 +58,68 @@
     margin: 0 auto;
     padding: 24px 18px 56px;
     font-family: var(--su-font-sans);
-    color: #fff;
+    font-weight: 600;
+    color: var(--su-text);
     min-height: 100vh;
-    background: var(--su-bg);
+    background:
+      radial-gradient(circle at 12% 10%, rgba(243, 232, 255, 0.90) 0%, rgba(243, 232, 255, 0) 42%),
+      radial-gradient(circle at 82% 22%, rgba(124, 58, 237, 0.65) 0%, rgba(124, 58, 237, 0) 55%),
+      radial-gradient(circle at 86% 80%, rgba(88, 28, 135, 0.55) 0%, rgba(88, 28, 135, 0) 52%),
+      radial-gradient(circle at 20% 85%, rgba(168, 85, 247, 0.60) 0%, rgba(168, 85, 247, 0) 55%),
+      radial-gradient(circle at 50% 50%, rgba(192, 132, 252, 0.50) 0%, rgba(192, 132, 252, 0) 70%),
+      linear-gradient(128deg, #d8b4fe 0%, #a78bfa 28%, #7c3aed 58%, #5b21b6 82%, #4c1d95 100%);
     border-radius: var(--su-radius-xl);
+    position: relative;
+    overflow: hidden;
   }
+  .nx-dashboard::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background:
+      linear-gradient(115deg,
+        rgba(255, 255, 255, 0.80) 0%,
+        rgba(255, 255, 255, 0.12) 22%,
+        rgba(168, 85, 247, 0.55) 38%,
+        rgba(233, 213, 255, 0.55) 50%,
+        rgba(124, 58, 237, 0.65) 70%,
+        rgba(76, 29, 149, 0.80) 88%,
+        rgba(49, 16, 100, 0.90) 100%);
+    filter: blur(26px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .nx-dashboard::after {
+    content: "";
+    position: absolute;
+    right: 8%;
+    top: 12%;
+    width: 110px;
+    height: 72%;
+    background:
+      linear-gradient(90deg,
+        rgba(76, 29, 149, 0.90) 0%,
+        rgba(76, 29, 149, 0.90) 14%,
+        transparent 14%,
+        transparent 28%,
+        rgba(255, 255, 255, 0.95) 28%,
+        rgba(255, 255, 255, 0.95) 42%,
+        transparent 42%,
+        transparent 56%,
+        rgba(124, 58, 237, 0.85) 56%,
+        rgba(124, 58, 237, 0.85) 70%,
+        transparent 70%,
+        transparent 84%,
+        rgba(255, 255, 255, 0.98) 84%,
+        rgba(255, 255, 255, 0.98) 100%);
+    transform: rotate(-4deg);
+    filter: blur(10px);
+    opacity: 0.62;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .nx-dashboard > * { position: relative; z-index: 1; }
+  .nx-dashboard ::selection { background: #7c3aed; color: #fff; }
   
   .nx-topbar {
     display: flex;
@@ -51,15 +131,13 @@
     margin-bottom: 22px;
     border-radius: var(--su-radius-lg);
     background: var(--su-surface);
-    border: 1px solid var(--su-border);
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    border: 1.5px solid var(--su-border);
     box-shadow: var(--su-shadow-sm);
   }
   
-  .nx-brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
+  .nx-brand { display: flex; align-items: center; gap: 12px; }
   
   .nx-logo-mark {
     width: 44px;
@@ -68,25 +146,32 @@
     display: grid;
     place-items: center;
     font-family: var(--su-font-serif);
-    font-weight: 700;
+    font-weight: 800;
     font-size: 1.2rem;
     color: #fff;
-    background: linear-gradient(135deg, #7c3aed, #3b82f6);
-    box-shadow: 0 4px 14px rgba(124, 58, 237, 0.5);
+    background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+    box-shadow:
+      0 4px 0 -1px rgba(124, 58, 237, 0.65),
+      0 8px 14px rgba(124, 58, 237, 0.48),
+      inset 0 2px 3px rgba(255, 255, 255, 0.55);
   }
   
   .nx-kicker {
-    font-size: 0.68rem;
-    font-weight: 700;
+    font-size: 0.72rem;
+    font-weight: 800;
     letter-spacing: 0.08em;
-    color: #f3e8ff;
+    color: #4c1d95;
+    text-transform: uppercase;
   }
   
   .nx-topbar h1 {
     margin: 2px 0 0;
-    font-size: 1.35rem;
+    font-size: 1.4rem;
+    font-weight: 800;
     font-family: var(--su-font-serif);
-    color: #fff;
+    color: #0f0a1f;
+    letter-spacing: -0.3px;
   }
   
   .nx-toast {
@@ -96,31 +181,42 @@
     padding: 12px 16px;
     border-radius: var(--su-radius-md);
     margin-bottom: 14px;
-    font-weight: 600;
-    font-size: 0.88rem;
-    border: 1px solid transparent;
+    font-weight: 700;
+    font-size: 0.9rem;
+    border: 1.5px solid transparent;
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    box-shadow: var(--su-shadow-sm);
   }
-  
   .nx-toast-success {
-    background: var(--su-success-soft);
-    color: #86efac;
-    border-color: rgba(74, 222, 128, 0.55);
+    background: linear-gradient(180deg, rgba(134, 239, 172, 0.55) 0%, rgba(34, 197, 94, 0.30) 100%);
+    color: #14532d;
+    border-color: rgba(22, 163, 74, 0.65);
   }
-  
   .nx-toast-error {
-    background: var(--su-danger-soft);
-    color: #fca5a5;
-    border-color: rgba(248, 113, 113, 0.55);
+    background: linear-gradient(180deg, rgba(252, 165, 165, 0.55) 0%, rgba(239, 68, 68, 0.30) 100%);
+    color: #7f1d1d;
+    border-color: rgba(185, 28, 28, 0.65);
   }
-  
   .nx-toast p { margin: 0; }
   
   .nx-panel {
     background: var(--su-surface);
-    border: 1px solid var(--su-border);
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    border: 1.5px solid var(--su-border);
     border-radius: var(--su-radius-lg);
     padding: 24px;
     box-shadow: var(--su-shadow-sm);
+    position: relative;
+  }
+  .nx-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--su-radius-lg);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    pointer-events: none;
   }
   
   .nx-tabs {
@@ -131,125 +227,123 @@
     padding: 5px;
     border-radius: var(--su-radius-md);
     background: var(--su-surface-2);
-    border: 1px solid var(--su-border);
+    backdrop-filter: blur(4px) saturate(180%);
+    -webkit-backdrop-filter: blur(4px) saturate(180%);
+    border: 1.5px solid var(--su-border);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 -1px 0 rgba(200, 180, 255, 0.30);
   }
   
   .nx-tab {
     flex: 1 1 auto;
     padding: 10px 14px;
     border-radius: 9px;
-    border: 1px solid transparent;
+    border: 1.5px solid transparent;
     background: transparent;
-    color: rgba(243, 232, 255, 0.92);
+    color: #2e1065;
     font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
+    font-size: 0.88rem;
+    font-weight: 700;
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
   }
-  
   .nx-tab:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.10);
+    color: #0f0a1f;
+    background: rgba(255, 255, 255, 0.30);
   }
-  
   .nx-tab.active {
-    background: linear-gradient(135deg, #7c3aed, #3b82f6);
+    background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+    border-color: rgba(255, 255, 255, 0.55);
     color: #fff;
+    box-shadow:
+      0 4px 0 -1px rgba(124, 58, 237, 0.65),
+      0 8px 14px rgba(124, 58, 237, 0.45),
+      inset 0 2px 3px rgba(255, 255, 255, 0.55);
   }
   
   .nx-form { display: flex; flex-direction: column; gap: 16px; }
   .nx-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   
-  .nx-field {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-width: 0;
-  }
-  
+  .nx-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .nx-field label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--su-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #2e1065;
   }
   
   .nx-field input,
   .nx-field select {
     padding: 11px 13px;
     border-radius: 10px;
-    border: 1px solid var(--su-border);
-    background: var(--su-surface-2);
-    color: #fff;
+    border: 1.5px solid rgba(168, 85, 247, 0.55);
+    background: linear-gradient(180deg, rgba(196, 181, 253, 0.45) 0%, rgba(167, 139, 250, 0.30) 100%);
+    backdrop-filter: blur(6px) saturate(180%);
+    -webkit-backdrop-filter: blur(6px) saturate(180%);
     font-family: inherit;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f0a1f;
+    box-shadow:
+      inset 0 1px 2px rgba(255, 255, 255, 0.65),
+      inset 0 -2px 4px rgba(124, 58, 237, 0.20),
+      0 4px 10px rgba(76, 29, 149, 0.20);
     transition: border-color 0.18s ease, background 0.18s ease;
+    appearance: none;
+    -webkit-appearance: none;
   }
-  
   .nx-field input::placeholder,
-  .nx-field select::placeholder {
-    color: rgba(233, 213, 255, 0.55);
-  }
-  
+  .nx-field select::placeholder { color: #4c1d95; opacity: 0.75; font-weight: 600; }
+  .nx-field select option { background: #e9d5ff; color: #0f0a1f; font-weight: 700; }
   .nx-field input:focus,
   .nx-field select:focus {
     outline: none;
-    background: rgba(255, 255, 255, 0.14);
-    border-color: var(--su-primary);
+    border-color: #7c3aed;
+    background: linear-gradient(180deg, rgba(196, 181, 253, 0.65) 0%, rgba(167, 139, 250, 0.45) 100%);
   }
-  
   .nx-field input:disabled,
-  .nx-field select:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  
+  .nx-field select:disabled { opacity: 0.55; cursor: not-allowed; }
   .nx-field input[readonly] {
-    background: rgba(168, 85, 247, 0.20);
-    color: #fff;
-    font-weight: 600;
+    background: linear-gradient(180deg, rgba(216, 180, 254, 0.65) 0%, rgba(192, 132, 252, 0.45) 100%);
+    color: #0f0a1f;
+    font-weight: 700;
     border-color: var(--su-border-strong);
   }
   
   .nx-primary-btn {
     padding: 12px 20px;
     border-radius: 10px;
-    border: none;
-    background: linear-gradient(135deg, #7c3aed, #3b82f6);
+    border: 1.5px solid rgba(255, 255, 255, 0.55);
+    background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
     color: #fff;
     font-family: inherit;
-    font-weight: 700;
-    font-size: 0.92rem;
+    font-weight: 800;
+    font-size: 0.94rem;
     cursor: pointer;
-    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.45);
+    box-shadow:
+      0 5px 0 -1px rgba(124, 58, 237, 0.65),
+      0 10px 18px rgba(124, 58, 237, 0.48),
+      inset 0 2px 3px rgba(255, 255, 255, 0.55);
     transition: opacity 0.18s ease, transform 0.15s ease;
   }
-  
-  .nx-primary-btn:hover:not(:disabled) {
-    opacity: 0.9;
-    transform: translateY(-1px);
-  }
-  
-  .nx-primary-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+  .nx-primary-btn:hover:not(:disabled) { opacity: 0.92; transform: translateY(-2px); }
+  .nx-primary-btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+  .nx-primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
   
   @media (max-width: 768px) {
     .nx-dashboard { padding: 16px 12px 44px; border-radius: 16px; }
     .nx-topbar { padding: 14px; }
-    .nx-topbar h1 { font-size: 1.15rem; }
+    .nx-topbar h1 { font-size: 1.2rem; }
     .nx-panel { padding: 18px; }
     .nx-form-row { grid-template-columns: 1fr; gap: 12px; }
     .nx-tabs { gap: 4px; padding: 4px; }
-    .nx-tab { font-size: 0.82rem; padding: 10px 12px; }
+    .nx-tab { font-size: 0.84rem; padding: 10px 12px; }
     .nx-primary-btn { width: 100%; }
   }
-  
   @media (max-width: 480px) {
     .nx-panel { padding: 14px; }
     .nx-logo-mark { width: 40px; height: 40px; font-size: 1.05rem; }
-    .nx-topbar h1 { font-size: 1.05rem; }
+    .nx-topbar h1 { font-size: 1.1rem; }
     .nx-field input,
-    .nx-field select { padding: 10px 12px; font-size: 0.88rem; }
+    .nx-field select { padding: 10px 12px; font-size: 0.9rem; }
   }

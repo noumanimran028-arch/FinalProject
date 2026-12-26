@@ -1,9 +1,14 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, memo } from "react";
 import {
     getStudentProfileData,
     getAssignments,
     submitAssignmentSolution
 } from "./lmsApi";
+import {
+    encodeFileToText,
+    parseStoredAttachment,
+    downloadStoredAttachment
+} from "./attachmentCodec";
 import "./StudentDashboard.css";
 
 const isNoteItem = (item) => {
@@ -19,18 +24,21 @@ const isNoteItem = (item) => {
     return hasNotes && !hasDueDate;
 };
 
+const itemKey = (item) => `${item.departmentId}-${item.semesterId}-${item.id}`;
+
 export default function StudentDashboard({ user }) {
     const uid = user?.uid || "";
     const [profile, setProfile] = useState(null);
     const [courses, setCourses] = useState([]);
     const [assignments, setAssignments] = useState([]);
 
-    // "courses" | "courseDetail" | "readAssignment" | "readNote"
     const [viewMode, setViewMode] = useState("courses");
     const [selectedCourseId, setSelectedCourseId] = useState(null);
     const [readerItem, setReaderItem] = useState(null);
 
     const [solutions, setSolutions] = useState({});
+    const [inputModes, setInputModes] = useState({});
+    const [fileNames, setFileNames] = useState({});
     const [submittingId, setSubmittingId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState("");
@@ -61,6 +69,9 @@ export default function StudentDashboard({ user }) {
             setAssignments(list);
 
             const initialSolutions = {};
+            const initialModes = {};
+            const initialNames = {};
+
             for (const a of list) {
                 if (isNoteItem(a)) continue;
                 const existing = (a.submissions || []).find(
@@ -68,9 +79,17 @@ export default function StudentDashboard({ user }) {
                 );
                 if (existing) {
                     initialSolutions[a.id] = existing.solutionText;
+                    const parsed = parseStoredAttachment(existing.solutionText, `submission-${a.id}`);
+                    if (parsed.isFile) {
+                        initialModes[a.id] = "file";
+                        initialNames[a.id] = parsed.fileName;
+                    }
                 }
             }
-            setSolutions((prev) => ({ ...initialSolutions, ...prev }));
+            // Reset cleanly on (re)load — do not merge stale previous-user data.
+            setSolutions(initialSolutions);
+            setInputModes(initialModes);
+            setFileNames(initialNames);
         } catch (err) {
             setError(err.message);
         } finally {
@@ -88,7 +107,7 @@ export default function StudentDashboard({ user }) {
         const noteKeys = new Set();
 
         for (const item of assignments) {
-            const key = `${item.departmentId}-${item.semesterId}-${item.id}`;
+            const key = itemKey(item);
             if (isNoteItem(item)) {
                 if (!noteKeys.has(key)) {
                     noteKeys.add(key);
@@ -100,9 +119,7 @@ export default function StudentDashboard({ user }) {
         }
 
         return {
-            assignmentItems: submittable.filter(
-                (a) => !noteKeys.has(`${a.departmentId}-${a.semesterId}-${a.id}`)
-            ),
+            assignmentItems: submittable.filter((a) => !noteKeys.has(itemKey(a))),
             notesItems: notes
         };
     }, [assignments]);
@@ -113,17 +130,13 @@ export default function StudentDashboard({ user }) {
     );
 
     const visibleAssignments = useMemo(() => {
-        if (selectedCourseId != null) {
-            return assignmentItems.filter((a) => Number(a.courseId) === Number(selectedCourseId));
-        }
-        return [];
+        if (selectedCourseId == null) return [];
+        return assignmentItems.filter((a) => Number(a.courseId) === Number(selectedCourseId));
     }, [assignmentItems, selectedCourseId]);
 
     const visibleNotes = useMemo(() => {
-        if (selectedCourseId != null) {
-            return notesItems.filter((n) => Number(n.courseId) === Number(selectedCourseId));
-        }
-        return [];
+        if (selectedCourseId == null) return [];
+        return notesItems.filter((n) => Number(n.courseId) === Number(selectedCourseId));
     }, [notesItems, selectedCourseId]);
 
     function handleOpenCoursePage(courseId) {
@@ -163,6 +176,20 @@ export default function StudentDashboard({ user }) {
         setMessage("");
     }
 
+    async function handleSolutionFileChange(e, assignmentId) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+            setError("");
+            const encoded = await encodeFileToText(file);
+            setSolutions((prev) => ({ ...prev, [assignmentId]: encoded }));
+            setFileNames((prev) => ({ ...prev, [assignmentId]: file.name }));
+            setInputModes((prev) => ({ ...prev, [assignmentId]: "file" }));
+        } catch (err) {
+            setError(err.message);
+        }
+    }
+
     async function handleSolutionSubmit(e, assignment) {
         e.preventDefault();
         if (isNoteItem(assignment)) {
@@ -172,7 +199,7 @@ export default function StudentDashboard({ user }) {
 
         const text = (solutions[assignment.id] || "").trim();
         if (!text) {
-            setError("Pehle textarea mein solution likhein.");
+            setError("Pehle text likhein ya file upload karein.");
             return;
         }
 
@@ -188,13 +215,124 @@ export default function StudentDashboard({ user }) {
                 solutionText: text
             });
 
+            // Patch local state instead of refetching the entire dashboard.
+            const submission = {
+                uid,
+                studentId: profile?.id,
+                solutionText: text
+            };
+            setAssignments((prev) =>
+                prev.map((a) =>
+                    a.id === assignment.id
+                        ? {
+                              ...a,
+                              submissions: [
+                                  ...(a.submissions || []).filter(
+                                      (s) => s.uid !== uid && Number(s.studentId) !== Number(profile?.id)
+                                  ),
+                                  submission
+                              ]
+                          }
+                        : a
+                )
+            );
+
             setMessage(`Assignment #${assignment.id} (${assignment.title}) ka solution submit ho gaya!`);
-            await loadStudentData();
         } catch (err) {
             setError(err.message);
         } finally {
             setSubmittingId(null);
         }
+    }
+
+    function renderAttachmentOrText(rawText, fallbackName, emptyText = "") {
+        const text = String(rawText || "").trim();
+        if (!text) return emptyText ? <p className="sd-assign-desc">{emptyText}</p> : null;
+
+        const parsed = parseStoredAttachment(text, fallbackName);
+        if (parsed.isFile) {
+            return (
+                <div style={{ marginTop: "8px" }}>
+                    <button
+                        type="button"
+                        className="sd-read-btn"
+                        onClick={() => downloadStoredAttachment(text, parsed.fileName)}
+                    >
+                        Download File ({parsed.fileName})
+                    </button>
+                </div>
+            );
+        }
+        return <p className="sd-assign-desc" style={{ whiteSpace: "pre-wrap" }}>{text}</p>;
+    }
+
+    function renderSubmissionEditor(assignmentId) {
+        const mode = inputModes[assignmentId] || "text";
+        const currentValue = solutions[assignmentId] ?? "";
+        const displayFileName = fileNames[assignmentId] || "";
+
+        // Only parse if we don't already know it's a file from state.
+        const isStoredFile = mode === "file" && Boolean(currentValue);
+
+        return (
+            <div className="sd-field">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                    <label>Your Solution</label>
+                    <div style={{ display: "flex", gap: "6px" }}>
+                        <button
+                            type="button"
+                            className="sd-cancel-btn"
+                            onClick={() => setInputModes((prev) => ({ ...prev, [assignmentId]: "text" }))}
+                        >
+                            Text
+                        </button>
+                        <button
+                            type="button"
+                            className="sd-cancel-btn"
+                            onClick={() => setInputModes((prev) => ({ ...prev, [assignmentId]: "file" }))}
+                        >
+                            Upload File
+                        </button>
+                    </div>
+                </div>
+
+                {mode === "file" ? (
+                    <div>
+                        <input
+                            type="file"
+                            onChange={(e) => handleSolutionFileChange(e, assignmentId)}
+                        />
+                        {displayFileName && (
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "6px" }}>
+                                <small>Attached: {displayFileName}</small>
+                                {isStoredFile && (
+                                    <button
+                                        type="button"
+                                        className="sd-cancel-btn"
+                                        onClick={() => downloadStoredAttachment(currentValue, displayFileName)}
+                                    >
+                                        Download
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    <textarea
+                        className="sd-textarea"
+                        placeholder="Apna solution yahan likhein..."
+                        value={currentValue}
+                        onChange={(e) =>
+                            setSolutions((prev) => ({
+                                ...prev,
+                                [assignmentId]: e.target.value
+                            }))
+                        }
+                        required
+                    />
+                )}
+            </div>
+        );
     }
 
     if (!uid) {
@@ -290,7 +428,7 @@ export default function StudentDashboard({ user }) {
                         <div className="sd-courses-grid">
                             {courses.map((c) => (
                                 <button
-                                    key={`${c.semesterId}-${c.id}`}
+                                    key={`${c.departmentId || ""}-${c.semesterId}-${c.id}`}
                                     type="button"
                                     onClick={() => handleOpenCoursePage(c.id)}
                                     className="sd-course-card"
@@ -343,13 +481,19 @@ export default function StudentDashboard({ user }) {
                         </div>
 
                         <div className="sd-reader-article">
-                            {readerItem.description || "No instructions provided."}
+                            {renderAttachmentOrText(
+                                readerItem.description,
+                                `assignment-${readerItem.id}`,
+                                "No instructions provided."
+                            )}
                         </div>
 
                         {readerItem.notesText && (
                             <>
                                 <h3 className="sd-reader-section-title">Reference Notes</h3>
-                                <div className="sd-reader-article">{readerItem.notesText}</div>
+                                <div className="sd-reader-article">
+                                    {renderAttachmentOrText(readerItem.notesText, `ref-note-${readerItem.id}`)}
+                                </div>
                             </>
                         )}
 
@@ -357,21 +501,7 @@ export default function StudentDashboard({ user }) {
                             className="sd-reader-form"
                             onSubmit={(e) => handleSolutionSubmit(e, readerItem)}
                         >
-                            <div className="sd-field">
-                                <label>Your Solution</label>
-                                <textarea
-                                    className="sd-textarea"
-                                    placeholder="Apna solution yahan likhein..."
-                                    value={solutions[readerItem.id] ?? ""}
-                                    onChange={(e) =>
-                                        setSolutions((prev) => ({
-                                            ...prev,
-                                            [readerItem.id]: e.target.value
-                                        }))
-                                    }
-                                    required
-                                />
-                            </div>
+                            {renderSubmissionEditor(readerItem.id)}
                             <button
                                 type="submit"
                                 className="sd-primary-btn"
@@ -413,7 +543,11 @@ export default function StudentDashboard({ user }) {
                         </div>
 
                         <div className="sd-reader-article">
-                            {readerItem.notesText || readerItem.description || "Lecture handout"}
+                            {renderAttachmentOrText(
+                                readerItem.notesText || readerItem.description,
+                                `note-${readerItem.id}`,
+                                "Lecture handout"
+                            )}
                         </div>
                     </section>
                 </div>
@@ -449,7 +583,7 @@ export default function StudentDashboard({ user }) {
 
                                         return (
                                             <form
-                                                key={`${a.departmentId}-${a.semesterId}-${a.id}`}
+                                                key={itemKey(a)}
                                                 className="sd-assign-card"
                                                 onSubmit={(e) => handleSolutionSubmit(e, a)}
                                             >
@@ -460,13 +594,12 @@ export default function StudentDashboard({ user }) {
                                                             Course #{a.courseId} • Teacher: {a.teacherName || "—"}
                                                             {a.dueDate ? ` • Due: ${a.dueDate}` : ""}
                                                         </p>
-                                                        {a.description && (
-                                                            <p className="sd-assign-desc">{a.description}</p>
-                                                        )}
+                                                        {renderAttachmentOrText(a.description, `assignment-${a.id}`)}
                                                         {a.notesText && (
-                                                            <p className="sd-assign-notes">
-                                                                <strong>Reference Notes:</strong> {a.notesText}
-                                                            </p>
+                                                            <div className="sd-assign-notes">
+                                                                <strong>Reference Notes:</strong>
+                                                                {renderAttachmentOrText(a.notesText, `ref-note-${a.id}`)}
+                                                            </div>
                                                         )}
                                                     </div>
                                                     <div className="sd-assign-actions">
@@ -483,18 +616,7 @@ export default function StudentDashboard({ user }) {
                                                     </div>
                                                 </div>
 
-                                                <textarea
-                                                    className="sd-textarea"
-                                                    placeholder="Apna solution yahan likhein..."
-                                                    value={solutions[a.id] ?? ""}
-                                                    onChange={(e) =>
-                                                        setSolutions((prev) => ({
-                                                            ...prev,
-                                                            [a.id]: e.target.value
-                                                        }))
-                                                    }
-                                                    required
-                                                />
+                                                {renderSubmissionEditor(a.id)}
 
                                                 <button
                                                     type="submit"
@@ -531,7 +653,7 @@ export default function StudentDashboard({ user }) {
                                     {visibleNotes.map((n) => (
                                         <div
                                             className="sd-note-card"
-                                            key={`note-${n.departmentId}-${n.semesterId}-${n.id}`}
+                                            key={`note-${itemKey(n)}`}
                                         >
                                             <div className="sd-note-head">
                                                 <h4>{n.title}</h4>
@@ -540,9 +662,11 @@ export default function StudentDashboard({ user }) {
                                             <p className="sd-note-meta">
                                                 Course #{n.courseId} • Teacher: {n.teacherName || "—"}
                                             </p>
-                                            <p className="sd-note-body">
-                                                {n.notesText || n.description || "Lecture handout"}
-                                            </p>
+                                            {renderAttachmentOrText(
+                                                n.notesText || n.description,
+                                                `note-${n.id}`,
+                                                "Lecture handout"
+                                            )}
                                             <div className="sd-assign-actions">
                                                 <button
                                                     type="button"

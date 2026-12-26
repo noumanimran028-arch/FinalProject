@@ -1,0 +1,110 @@
+.nx-spinner-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 48px 20px;
+    min-height: 220px;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.nx-spinner {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(circle at 30% 28%,
+            rgba(255, 255, 255, 0.55) 0%,
+            rgba(255, 255, 255, 0.0) 55%),
+        linear-gradient(135deg,
+            rgba(255, 255, 255, 0.30) 0%,
+            rgba(255, 255, 255, 0.10) 45%,
+            rgba(196, 181, 253, 0.25) 100%);
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    border: 1.5px solid rgba(255, 255, 255, 0.75);
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 0 rgba(200, 180, 255, 0.55),
+        inset 2px 3px 8px rgba(255, 255, 255, 0.45),
+        inset -3px -4px 10px rgba(170, 140, 240, 0.40),
+        0 12px 28px rgba(76, 29, 149, 0.42),
+        0 4px 10px rgba(76, 29, 149, 0.30);
+}
+
+.nx-spinner::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: conic-gradient(
+        from 0deg,
+        rgba(168, 85, 247, 0.95) 0deg,
+        rgba(168, 85, 247, 0.0) 90deg,
+        rgba(56, 189, 248, 0.90) 180deg,
+        rgba(56, 189, 248, 0.0) 270deg,
+        rgba(168, 85, 247, 0.95) 360deg
+    );
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    animation: nx-spin-ring 1.1s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+    will-change: transform;
+}
+
+.nx-spinner-logo {
+    position: relative;
+    z-index: 1;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 5px;
+    box-shadow:
+        0 4px 10px rgba(76, 29, 149, 0.35),
+        inset 0 1px 2px rgba(255, 255, 255, 0.85);
+    animation: nx-spin-logo 1.6s linear infinite;
+    will-change: transform;
+}
+
+.nx-spinner-text {
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: #0f0a1f;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.30) 0%,
+        rgba(255, 255, 255, 0.10) 45%,
+        rgba(196, 181, 253, 0.25) 100%
+    );
+    border: 1.5px solid rgba(255, 255, 255, 0.70);
+    box-shadow:
+        0 8px 20px rgba(76, 29, 149, 0.35),
+        0 2px 6px rgba(76, 29, 149, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+@keyframes nx-spin-ring {
+    to { transform: rotate(360deg); }
+}
+@keyframes nx-spin-logo {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nx-spinner::before,
+    .nx-spinner-logo {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

@@ -1,36 +1,117 @@
 /* ============================================================
-   TeacherView.css — Final Light Purple Glass
+   TeacherView.css — CLEAR MIRROR GLASS · Rich Purple
+   Bold dark text · Purple glass select bars
    ============================================================ */
 
    .tv-container {
+    --tv-surface: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 40%, rgba(255,255,255,0.12) 100%);
+    --tv-surface-2: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 100%);
+    --tv-surface-hover: linear-gradient(135deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.10) 40%, rgba(255,255,255,0.18) 100%);
+    --tv-border: rgba(255, 255, 255, 0.60);
+    --tv-border-strong: rgba(255, 255, 255, 0.95);
+    --tv-text: #0f0a1f;
+    --tv-muted: #2e1065;
+    --tv-dim: #4c1d95;
+    --tv-success: #15803d;
+    --tv-danger: #b91c1c;
+    --tv-shadow-sm:
+      0 20px 50px rgba(76, 29, 149, 0.32),
+      0 6px 16px rgba(76, 29, 149, 0.22),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.30),
+      inset 0 1px 0 rgba(255, 255, 255, 0.90),
+      inset 0 -1px 0 rgba(200, 180, 255, 0.45),
+      inset 2px 3px 8px rgba(255, 255, 255, 0.40),
+      inset -3px -4px 10px rgba(170, 140, 240, 0.30);
+  
     max-width: 900px;
     margin: 24px auto;
     padding: 24px;
     font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-    color: #fff;
-    background: #4a3f96;
+    font-weight: 600;
+    color: var(--tv-text);
+    background:
+      radial-gradient(circle at 12% 10%, rgba(243, 232, 255, 0.90) 0%, rgba(243, 232, 255, 0) 42%),
+      radial-gradient(circle at 82% 22%, rgba(124, 58, 237, 0.65) 0%, rgba(124, 58, 237, 0) 55%),
+      radial-gradient(circle at 86% 80%, rgba(88, 28, 135, 0.55) 0%, rgba(88, 28, 135, 0) 52%),
+      radial-gradient(circle at 20% 85%, rgba(168, 85, 247, 0.60) 0%, rgba(168, 85, 247, 0) 55%),
+      radial-gradient(circle at 50% 50%, rgba(192, 132, 252, 0.50) 0%, rgba(192, 132, 252, 0) 70%),
+      linear-gradient(128deg, #d8b4fe 0%, #a78bfa 28%, #7c3aed 58%, #5b21b6 82%, #4c1d95 100%);
     border-radius: 20px;
     min-height: 100vh;
+    position: relative;
+    overflow: hidden;
   }
+  .tv-container::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background:
+      linear-gradient(115deg,
+        rgba(255, 255, 255, 0.80) 0%,
+        rgba(255, 255, 255, 0.12) 22%,
+        rgba(168, 85, 247, 0.55) 38%,
+        rgba(233, 213, 255, 0.55) 50%,
+        rgba(124, 58, 237, 0.65) 70%,
+        rgba(76, 29, 149, 0.80) 88%,
+        rgba(49, 16, 100, 0.90) 100%);
+    filter: blur(26px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .tv-container::after {
+    content: "";
+    position: absolute;
+    right: 6%;
+    top: 12%;
+    width: 90px;
+    height: 72%;
+    background:
+      linear-gradient(90deg,
+        rgba(76, 29, 149, 0.90) 0%,
+        rgba(76, 29, 149, 0.90) 14%,
+        transparent 14%,
+        transparent 28%,
+        rgba(255, 255, 255, 0.95) 28%,
+        rgba(255, 255, 255, 0.95) 42%,
+        transparent 42%,
+        transparent 56%,
+        rgba(124, 58, 237, 0.85) 56%,
+        rgba(124, 58, 237, 0.85) 70%,
+        transparent 70%,
+        transparent 84%,
+        rgba(255, 255, 255, 0.98) 84%,
+        rgba(255, 255, 255, 0.98) 100%);
+    transform: rotate(-4deg);
+    filter: blur(10px);
+    opacity: 0.62;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .tv-container > * { position: relative; z-index: 1; }
+  .tv-container ::selection { background: #7c3aed; color: #fff; }
   
-  .tv-container h2 { margin: 0 0 6px; font-size: 1.35rem; color: #fff; }
-  .tv-container h3 { margin: 0 0 10px; font-size: 1.1rem; color: #fff; }
-  .tv-container h4 { margin: 0 0 8px; font-size: 0.95rem; color: #fff; }
+  .tv-container h2 { margin: 0 0 6px; font-size: 1.4rem; font-weight: 800; color: #0f0a1f; letter-spacing: -0.3px; }
+  .tv-container h3 { margin: 0 0 10px; font-size: 1.15rem; font-weight: 800; color: #0f0a1f; }
+  .tv-container h4 { margin: 0 0 8px; font-size: 1rem; font-weight: 800; color: #0f0a1f; }
   
   .tv-subtext {
-    color: rgba(243, 232, 255, 0.92);
+    color: #2e1065;
+    font-weight: 600;
     margin-bottom: 16px;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
   }
   
   .tv-error {
-    color: #fca5a5;
+    color: #7f1d1d;
     font-weight: 700;
     padding: 12px 14px;
     border-radius: 12px;
-    background: rgba(239, 68, 68, 0.22);
-    border: 1px solid rgba(248, 113, 113, 0.55);
+    background: linear-gradient(180deg, rgba(252, 165, 165, 0.55) 0%, rgba(239, 68, 68, 0.30) 100%);
+    border: 1.5px solid rgba(185, 28, 28, 0.65);
     margin-bottom: 12px;
+    backdrop-filter: blur(4px) saturate(180%);
+    -webkit-backdrop-filter: blur(4px) saturate(180%);
+    box-shadow: var(--tv-shadow-sm);
   }
   
   .tv-filter-grid {
@@ -42,19 +123,28 @@
   
   .tv-input {
     padding: 11px 13px;
-    font-size: 0.9rem;
-    border: 1px solid rgba(233, 213, 255, 0.35);
+    font-size: 0.92rem;
+    font-weight: 700;
+    border: 1.5px solid rgba(168, 85, 247, 0.55);
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.08);
+    background: linear-gradient(180deg, rgba(196, 181, 253, 0.45) 0%, rgba(167, 139, 250, 0.30) 100%);
+    backdrop-filter: blur(6px) saturate(180%);
+    -webkit-backdrop-filter: blur(6px) saturate(180%);
     font-family: inherit;
-    color: #fff;
+    color: #0f0a1f;
+    box-shadow:
+      inset 0 1px 2px rgba(255, 255, 255, 0.65),
+      inset 0 -2px 4px rgba(124, 58, 237, 0.20),
+      0 4px 10px rgba(76, 29, 149, 0.20);
     transition: border-color 0.18s ease, background 0.18s ease;
+    appearance: none;
+    -webkit-appearance: none;
   }
-  .tv-input::placeholder { color: rgba(233, 213, 255, 0.55); }
+  .tv-input::placeholder { color: #4c1d95; opacity: 0.75; font-weight: 600; }
   .tv-input:focus {
     outline: none;
-    background: rgba(255, 255, 255, 0.14);
-    border-color: #a855f7;
+    border-color: #7c3aed;
+    background: linear-gradient(180deg, rgba(196, 181, 253, 0.65) 0%, rgba(167, 139, 250, 0.45) 100%);
   }
   .tv-input:disabled { opacity: 0.55; cursor: not-allowed; }
   
@@ -63,65 +153,97 @@
     padding: 12px 14px;
     border-radius: 12px;
     font-weight: 700;
-    font-size: 0.85rem;
+    font-size: 0.88rem;
     margin-bottom: 14px;
+    backdrop-filter: blur(4px) saturate(180%);
+    -webkit-backdrop-filter: blur(4px) saturate(180%);
+    box-shadow: var(--tv-shadow-sm);
   }
   .tv-badge-found {
-    background: rgba(34, 197, 94, 0.22);
-    color: #86efac;
-    border: 1px solid rgba(74, 222, 128, 0.55);
+    background: linear-gradient(180deg, rgba(134, 239, 172, 0.55) 0%, rgba(34, 197, 94, 0.30) 100%);
+    color: #14532d;
+    border: 1.5px solid rgba(22, 163, 74, 0.65);
   }
   .tv-badge-notfound {
-    background: rgba(239, 68, 68, 0.22);
-    color: #fca5a5;
-    border: 1px solid rgba(248, 113, 113, 0.55);
+    background: linear-gradient(180deg, rgba(252, 165, 165, 0.55) 0%, rgba(239, 68, 68, 0.30) 100%);
+    color: #7f1d1d;
+    border: 1.5px solid rgba(185, 28, 28, 0.65);
   }
   
   .tv-section {
     margin-top: 16px;
     padding: 18px;
-    border: 1px solid rgba(233, 213, 255, 0.35);
+    border: 1.5px solid var(--tv-border);
     border-radius: 16px;
-    background: rgba(255, 255, 255, 0.14);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.20);
+    background: var(--tv-surface);
+    backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+    box-shadow: var(--tv-shadow-sm);
+    position: relative;
+  }
+  .tv-section::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    pointer-events: none;
   }
   
   .tv-empty {
-    color: rgba(243, 232, 255, 0.92);
-    font-size: 0.88rem;
+    color: #4c1d95;
+    font-weight: 600;
+    font-size: 0.9rem;
   }
   
   .tv-table {
     width: 100%;
     border-collapse: collapse;
     margin-top: 10px;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--tv-surface-2);
+    backdrop-filter: blur(4px) saturate(180%);
+    -webkit-backdrop-filter: blur(4px) saturate(180%);
     border-radius: 12px;
     overflow: hidden;
-    border: 1px solid rgba(233, 213, 255, 0.35);
+    border: 1.5px solid var(--tv-border);
+    box-shadow: var(--tv-shadow-sm);
   }
   
   .tv-th {
     padding: 11px 12px;
-    background: rgba(168, 85, 247, 0.20);
+    background: linear-gradient(180deg, rgba(196, 181, 253, 0.75) 0%, rgba(167, 139, 250, 0.55) 100%);
     text-align: left;
-    font-weight: 700;
-    font-size: 0.82rem;
-    color: #e9d5ff;
-    border-bottom: 1px solid rgba(233, 213, 255, 0.35);
+    font-weight: 800;
+    font-size: 0.85rem;
+    color: #4c1d95;
+    border-bottom: 1.5px solid rgba(168, 85, 247, 0.55);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
   }
   
   .tv-td {
     padding: 11px 12px;
-    border-bottom: 1px solid rgba(233, 213, 255, 0.25);
-    font-size: 0.88rem;
-    color: #fff;
+    border-bottom: 1.5px solid rgba(124, 58, 237, 0.25);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #0f0a1f;
   }
   .tv-table tbody tr:last-child .tv-td { border-bottom: none; }
   
   .tv-highlight {
-    background: rgba(251, 191, 36, 0.20);
+    background: linear-gradient(180deg, rgba(253, 230, 138, 0.65) 0%, rgba(251, 191, 36, 0.45) 100%);
+    box-shadow: inset 0 0 0 1px rgba(180, 83, 9, 0.35);
   }
+  
+  .tv-container select,
+  .tv-container input,
+  .tv-container textarea {
+    border-radius: 10px;
+    font-weight: 700;
+    color: #0f0a1f;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .tv-container select option { background: #e9d5ff; color: #0f0a1f; font-weight: 700; }
   
   @media (max-width: 768px) {
     .tv-container {
@@ -130,7 +252,7 @@
       border-radius: 16px;
     }
     .tv-filter-grid { grid-template-columns: 1fr; }
-    .tv-table { font-size: 0.82rem; }
+    .tv-table { font-size: 0.85rem; }
     .tv-th,
     .tv-td { padding: 8px 10px; }
   }

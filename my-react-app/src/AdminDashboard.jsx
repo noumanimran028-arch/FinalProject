@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     adminLogin, getDepartments, getStudents, getTeachers, getCourses,
@@ -18,26 +18,61 @@ const EMPTY_TEACHER = { departmentId: "", semesterId: "", teacherId: "", name: "
 const EMPTY_COURSE = { departmentId: "", semesterId: "", courseId: "", name: "" };
 const EMPTY_ASSIGN = { departmentId: "", semesterId: "", courseId: "", teacherId: "" };
 
+const STORAGE_KEY = "nx_admin_dash_state_v1";
+const DATA_CACHE_PREFIX = "nx_admin_data_v1_";
+
+function readPersistedState() {
+    try {
+        return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}");
+    } catch {
+        return {};
+    }
+}
+
+function readDataCache(uid) {
+    if (!uid) return null;
+    try {
+        const raw = sessionStorage.getItem(`${DATA_CACHE_PREFIX}${uid}`);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function writeDataCache(uid, payload) {
+    if (!uid) return;
+    try {
+        sessionStorage.setItem(`${DATA_CACHE_PREFIX}${uid}`, JSON.stringify(payload));
+    } catch {
+        // ignore storage quota errors
+    }
+}
+
 export default function AdminDashboard({ user, onLogout }) {
     const uid = user?.uid;
     const navigate = useNavigate();
+    const persisted = useMemo(() => readPersistedState(), []);
+    const initialCache = useMemo(() => readDataCache(uid), [uid]);
 
-    const [departments, setDepartments] = useState([]);
-    const [students, setStudents] = useState([]);
-    const [teachers, setTeachers] = useState([]);
-    const [courses, setCourses] = useState([]);
+    const [departments, setDepartments] = useState(initialCache?.departments || []);
+    const [students, setStudents] = useState(initialCache?.students || []);
+    const [teachers, setTeachers] = useState(initialCache?.teachers || []);
+    const [courses, setCourses] = useState(initialCache?.courses || []);
 
-    const [selectedDepartmentId, setSelectedDepartmentId] = useState("");
-    const [selectedSemesterId, setSelectedSemesterId] = useState("");
-    const [showAll, setShowAll] = useState(false);
-    const [showRolesPage, setShowRolesPage] = useState(false);
-    const [activeFormTab, setActiveFormTab] = useState("department");
-    const [activeDataTab, setActiveDataTab] = useState("students");
+    const [selectedDepartmentId, setSelectedDepartmentId] = useState(persisted.deptId || "");
+    const [selectedSemesterId, setSelectedSemesterId] = useState(persisted.semId || "");
+    const [showAll, setShowAll] = useState(Boolean(persisted.showAll));
+    const [showRolesPage, setShowRolesPage] = useState(Boolean(persisted.showRolesPage));
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+    const [activeFormTab, setActiveFormTab] = useState(persisted.formTab || "department");
+    const [activeDataTab, setActiveDataTab] = useState(persisted.dataTab || "students");
     const [editingRecord, setEditingRecord] = useState(null);
 
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(Boolean(uid) && !initialCache);
+    const [refreshing, setRefreshing] = useState(false);
     const [actionLoading, setActionLoading] = useState(false);
 
     const [department, setDepartment] = useState(EMPTY_DEPT);
@@ -46,26 +81,70 @@ export default function AdminDashboard({ user, onLogout }) {
     const [course, setCourse] = useState(EMPTY_COURSE);
     const [assignment, setAssignment] = useState(EMPTY_ASSIGN);
 
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+                deptId: selectedDepartmentId,
+                semId: selectedSemesterId,
+                showAll,
+                showRolesPage,
+                formTab: activeFormTab,
+                dataTab: activeDataTab
+            }));
+        } catch {
+            // ignore storage quota errors
+        }
+    }, [selectedDepartmentId, selectedSemesterId, showAll, showRolesPage, activeFormTab, activeDataTab]);
+
     const loadData = useCallback(async () => {
         const [d, s, t, c] = await Promise.all([
             getDepartments(uid), getStudents(uid), getTeachers(uid), getCourses(uid)
         ]);
-        setDepartments(d.departments || []);
-        setStudents(s.students || []);
-        setTeachers(t.teachers || []);
-        setCourses(c.courses || []);
+        const fresh = {
+            departments: d.departments || [],
+            students: s.students || [],
+            teachers: t.teachers || [],
+            courses: c.courses || []
+        };
+        setDepartments(fresh.departments);
+        setStudents(fresh.students);
+        setTeachers(fresh.teachers);
+        setCourses(fresh.courses);
+        writeDataCache(uid, fresh);
     }, [uid]);
 
     useEffect(() => {
         if (!uid) { setLoading(false); return; }
+        let active = true;
+        const cached = readDataCache(uid);
+        if (cached) {
+            setDepartments(cached.departments || []);
+            setStudents(cached.students || []);
+            setTeachers(cached.teachers || []);
+            setCourses(cached.courses || []);
+            setLoading(false);
+        }
         (async () => {
             try {
-                setLoading(true);
-                await adminLogin(uid);
+                if (!cached) setLoading(true);
+                else setRefreshing(true);
+                const authKey = `nx_admin_auth_${uid}`;
+                if (!sessionStorage.getItem(authKey)) {
+                    await adminLogin(uid);
+                    sessionStorage.setItem(authKey, "1");
+                }
+                if (!active) return;
                 await loadData();
-            } catch (err) { setError(err.message); }
-            finally { setLoading(false); }
+            } catch (err) {
+                if (active) setError(err.message);
+            } finally {
+                if (active) {
+                    setLoading(false);
+                    setRefreshing(false);
+                }
+            }
         })();
+        return () => { active = false; };
     }, [uid, loadData]);
 
     useEffect(() => {
@@ -75,7 +154,10 @@ export default function AdminDashboard({ user, onLogout }) {
         }
     }, [departments, selectedDepartmentId]);
 
-    const selectedDepartment = departments.find((d) => String(d.id) === selectedDepartmentId);
+    const selectedDepartment = useMemo(
+        () => departments.find((d) => String(d.id) === selectedDepartmentId),
+        [departments, selectedDepartmentId]
+    );
     const semesters = selectedDepartment?.semesters || [];
 
     useEffect(() => {
@@ -85,22 +167,28 @@ export default function AdminDashboard({ user, onLogout }) {
         }
     }, [semesters, selectedSemesterId]);
 
-    const selectedSemester = semesters.find((s) => String(s.id) === selectedSemesterId);
+    const selectedSemester = useMemo(
+        () => semesters.find((s) => String(s.id) === selectedSemesterId),
+        [semesters, selectedSemesterId]
+    );
 
-    const scope = (items) =>
-        showAll ? items : items.filter(
-            (i) => String(i.departmentId) === selectedDepartmentId &&
-                   String(i.semesterId) === selectedSemesterId
-        );
+    const scope = useCallback(
+        (items) => showAll
+            ? items
+            : items.filter(
+                (i) => String(i.departmentId) === selectedDepartmentId &&
+                       String(i.semesterId) === selectedSemesterId
+            ),
+        [showAll, selectedDepartmentId, selectedSemesterId]
+    );
 
-    const visibleStudents = scope(students);
-    const visibleTeachers = scope(teachers);
-    const visibleCourses = scope(courses);
+    const visibleStudents = useMemo(() => scope(students), [scope, students]);
+    const visibleTeachers = useMemo(() => scope(teachers), [scope, teachers]);
+    const visibleCourses = useMemo(() => scope(courses), [scope, courses]);
 
-    const occupancyPercent =
-        selectedSemester?.totalSeats > 0
-            ? Math.min(Math.round((selectedSemester.admittedStudents / selectedSemester.totalSeats) * 100), 100)
-            : 0;
+    const occupancyPercent = selectedSemester?.totalSeats > 0
+        ? Math.min(Math.round((selectedSemester.admittedStudents / selectedSemester.totalSeats) * 100), 100)
+        : 0;
 
     async function runAction(action, reset) {
         try {
@@ -115,18 +203,16 @@ export default function AdminDashboard({ user, onLogout }) {
     }
 
     function handleEditRecord(type, item, index) {
-        const target =
-            type === "student" ? visibleStudents[index] ?? item
-            : type === "teacher" ? visibleTeachers[index] ?? item
-            : visibleCourses[index] ?? item;
-
-        setEditingRecord({ type, originalId: target.id, index });
+        const list = type === "student" ? visibleStudents : type === "teacher" ? visibleTeachers : visibleCourses;
+        const target = list[index] ?? item;
+        const editMeta = { type, originalId: target.id, index };
 
         if (window.innerWidth <= 768) {
-            navigate(`/admin/mobile/crud/${type}`);
+            navigate(`/admin/mobile/crud/${type}`, { state: { editingRecord: editMeta, item: target } });
             return;
         }
 
+        setEditingRecord(editMeta);
         setActiveFormTab(type);
         if (type === "student") {
             setStudent({
@@ -179,10 +265,7 @@ export default function AdminDashboard({ user, onLogout }) {
         assignment, setAssignment,
         onCreateDepartment: (e) => {
             e.preventDefault();
-            runAction(
-                () => addDepartment(uid, { id: Number(department.id), name: department.name }),
-                () => setDepartment(EMPTY_DEPT)
-            );
+            runAction(() => addDepartment(uid, { id: Number(department.id), name: department.name }), () => setDepartment(EMPTY_DEPT));
         },
         onEnrollStudent: (e) => {
             e.preventDefault();
@@ -195,11 +278,10 @@ export default function AdminDashboard({ user, onLogout }) {
                 role: student.role || "Student",
                 uid: student.uid
             };
-            if (editingRecord?.type === "student") {
-                runAction(() => updateStudent(uid, editingRecord.originalId, payload), () => setStudent(EMPTY_STUDENT));
-            } else {
-                runAction(() => addStudent(uid, payload), () => setStudent(EMPTY_STUDENT));
-            }
+            const fn = editingRecord?.type === "student"
+                ? () => updateStudent(uid, editingRecord.originalId, payload)
+                : () => addStudent(uid, payload);
+            runAction(fn, () => setStudent(EMPTY_STUDENT));
         },
         onRegisterTeacher: (e) => {
             e.preventDefault();
@@ -211,11 +293,10 @@ export default function AdminDashboard({ user, onLogout }) {
                 name: teacher.name,
                 uid: teacher.uid
             };
-            if (editingRecord?.type === "teacher") {
-                runAction(() => updateTeacher(uid, editingRecord.originalId, payload), () => setTeacher(EMPTY_TEACHER));
-            } else {
-                runAction(() => addTeacher(uid, payload), () => setTeacher(EMPTY_TEACHER));
-            }
+            const fn = editingRecord?.type === "teacher"
+                ? () => updateTeacher(uid, editingRecord.originalId, payload)
+                : () => addTeacher(uid, payload);
+            runAction(fn, () => setTeacher(EMPTY_TEACHER));
         },
         onAddCourse: (e) => {
             e.preventDefault();
@@ -226,11 +307,10 @@ export default function AdminDashboard({ user, onLogout }) {
                 id: Number(course.courseId),
                 name: course.name
             };
-            if (editingRecord?.type === "course") {
-                runAction(() => updateCourse(uid, editingRecord.originalId, payload), () => setCourse(EMPTY_COURSE));
-            } else {
-                runAction(() => addCourse(uid, payload), () => setCourse(EMPTY_COURSE));
-            }
+            const fn = editingRecord?.type === "course"
+                ? () => updateCourse(uid, editingRecord.originalId, payload)
+                : () => addCourse(uid, payload);
+            runAction(fn, () => setCourse(EMPTY_COURSE));
         },
         onAssignTeacher: (e) => {
             e.preventDefault();
@@ -254,12 +334,8 @@ export default function AdminDashboard({ user, onLogout }) {
     };
 
     const sharedRosterProps = {
-        showAll,
-        selectedDepartment,
-        selectedSemester,
-        students: visibleStudents,
-        teachers: visibleTeachers,
-        courses: visibleCourses,
+        showAll, selectedDepartment, selectedSemester,
+        students: visibleStudents, teachers: visibleTeachers, courses: visibleCourses,
         onEditStudent: (item, idx) => handleEditRecord("student", item, idx),
         onDeleteStudent: (item) => handleDeleteRecord("student", item),
         onEditTeacher: (item, idx) => handleEditRecord("teacher", item, idx),
@@ -303,19 +379,73 @@ export default function AdminDashboard({ user, onLogout }) {
                     </div>
                 </div>
 
-                <div className="ad-header-actions">
+                {/* Desktop actions */}
+                <div className="ad-header-actions ad-desktop-actions">
                     <button type="button" className="ad-btn-ghost" onClick={() => setShowRolesPage(true)}>
                         Users &amp; Roles
                     </button>
                     <div className="ad-pill">
                         <span className="ad-dot" />
-                        <strong>{user?.name || "Administrator"}</strong>
+                        <strong>{refreshing ? "Syncing..." : (user?.name || "Administrator")}</strong>
                     </div>
                     {onLogout && (
                         <button type="button" className="ad-btn-logout" onClick={onLogout}>Logout</button>
                     )}
                 </div>
+
+                {/* Mobile drawer trigger */}
+                <button
+                    type="button"
+                    className="ad-mobile-menu-btn"
+                    aria-label="Open menu"
+                    aria-expanded={mobileMenuOpen}
+                    onClick={() => setMobileMenuOpen(true)}
+                >
+                    ☰
+                </button>
             </header>
+
+            {/* Mobile Sidebar Drawer */}
+            {mobileMenuOpen && (
+                <>
+                    <div className="ad-mobile-backdrop" onClick={() => setMobileMenuOpen(false)} />
+                    <aside className="ad-mobile-sidebar" aria-label="Admin Navigation">
+                        <div className="ad-mobile-sidebar-head">
+                            <div className="ad-pill">
+                                <span className="ad-dot" />
+                                <strong>{user?.name || "Administrator"}</strong>
+                            </div>
+                            <button
+                                type="button"
+                                className="ad-mobile-close-btn"
+                                aria-label="Close menu"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        <nav className="ad-mobile-sidebar-nav">
+                            <button
+                                type="button"
+                                className="ad-btn-ghost"
+                                onClick={() => { setMobileMenuOpen(false); setShowRolesPage(true); }}
+                            >
+                                Users &amp; Roles
+                            </button>
+                            {onLogout && (
+                                <button
+                                    type="button"
+                                    className="ad-btn-logout"
+                                    onClick={() => { setMobileMenuOpen(false); onLogout(); }}
+                                >
+                                    Logout
+                                </button>
+                            )}
+                        </nav>
+                    </aside>
+                </>
+            )}
 
             {message && (
                 <div className="ad-toast success">
@@ -351,8 +481,10 @@ export default function AdminDashboard({ user, onLogout }) {
                 <div className="ad-filter-bar">
                     <div className="ad-field">
                         <label>Department</label>
-                        <select value={selectedDepartmentId}
-                                onChange={(e) => { setSelectedDepartmentId(e.target.value); setSelectedSemesterId(""); }}>
+                        <select
+                            value={selectedDepartmentId}
+                            onChange={(e) => { setSelectedDepartmentId(e.target.value); setSelectedSemesterId(""); }}
+                        >
                             <option value="">Select Department</option>
                             {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                         </select>
@@ -393,13 +525,11 @@ export default function AdminDashboard({ user, onLogout }) {
                 )}
             </section>
 
-            {/* Desktop workspace — forms + roster */}
             <div className="ad-workspace ad-desktop-only">
                 <DashboardForms activeTab={activeFormTab} setActiveTab={setActiveFormTab} {...sharedFormProps} />
                 <DashboardRoster activeTab={activeDataTab} setActiveTab={setActiveDataTab} {...sharedRosterProps} />
             </div>
 
-            {/* Mobile — only Perform CRUD card, no roster */}
             <section className="ad-mobile" aria-label="Academic Operations">
                 <div className="ad-mobile-home">
                     <div className="ad-mobile-ops-header">

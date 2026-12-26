@@ -1,0 +1,17 @@
+# Build artifacts
+backend/server
+backend/*.o
+backend/*.out
+
+# SQLite database files (local runtime data)
+backend/school.db
+backend/school.db-journal
+backend/school.db-wal
+backend/school.db-shm
+
+# Frontend / Node
+frontend/node_modules/
+frontend/dist/
+.env
+.env.*
+!.env.example
