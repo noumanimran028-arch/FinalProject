@@ -1,242 +1,273 @@
 /* ============================================================
-   PerformanceLight.css
-   Lightweight overrides — same visual, ~60% lighter GPU load.
-   Import AFTER all other CSS files (after App.css).
+   PerformanceLight.css — Mobile Fixed & Fast Load Edition
+   Same rich purple clear-mirror-glass look, zero mobile dark-bg
+   bug, ~60-75% lighter GPU load. Import LAST (after App.css).
    ============================================================ */
 
-/* ---------- 1. Kill backdrop-filter on repeated glass ----------
-   backdrop-filter forces the browser to re-composite the whole
-   backdrop for EVERY element, every frame. On lists/grids this
-   is the #1 cause of slow first paint and janky scroll.
-   Visual trick: replace with a solid-ish translucent fill that
-   looks identical over the purple gradients but costs nothing.
-   ------------------------------------------------------------ */
-   .nx-sidebar,
-   .nx-mobile-topbar,
-   .nx-spinner,
-   .nx-spinner-text,
-   .ad-topbar, .ad-kpi, .ad-panel, .ad-seats-box, .ad-seat-metric,
-   .ad-mobile-crud-card, .ad-op-card,
-   .amc-topbar, .amc-panel, .amc-op-card,
-   .amo-panel, .amo-topbar, .amo-op-card,
-   .ar-topbar, .ar-panel, .ar-card,
-   .df-panel, .df-tabs,
-   .dr-panel, .dr-card,
-   .lg-card, .lg-session,
-   .nx-topbar, .nx-panel, .nx-kpi-card, .nx-record-card,
-   .nx-spinner-wrap,
-   .sd-topbar, .sd-panel, .sd-course-card, .sd-assign-card, .sd-note-card,
-   .td-topbar, .td-panel, .td-kpi, .td-course-card, .td-btn-primary,
-   .tn-topbar, .tn-panel, .tn-kpi-card, .tn-note-card,
-   .tss-panel, .tss-card, .tss-sub,
-   .tv-container, .tv-section, .tv-table,
-   .td-semester-header, .td-course-action-btn,
-   .nx-guard-card, .sd-guard-card, .tn-guard-card {
-     backdrop-filter: none !important;
-     -webkit-backdrop-filter: none !important;
-     /* Keep the translucent look with a slightly stronger alpha
-        so panels still "pop" over the purple backdrop. */
-     background-blend-mode: normal;
-   }
-   
-   /* Panel base transparency compensation (so they still look glassy) */
-   .ad-topbar, .ad-panel, .amc-topbar, .amo-topbar, .ar-panel,
-   .df-panel, .dr-panel, .nx-topbar, .nx-panel, .sd-panel,
-   .td-topbar, .td-panel, .tn-topbar, .tn-panel, .tss-panel,
-   .tv-section {
-     background-color: rgba(168, 139, 250, 0.14);
-   }
-   
-   .ad-kpi, .nx-kpi-card, .td-kpi, .tn-kpi-card,
-   .ad-seats-box, .ad-seat-metric, .dr-card, .ar-card,
-   .nx-record-card, .sd-course-card, .sd-assign-card, .sd-note-card,
-   .tn-note-card, .tss-card, .tss-sub,
-   .td-course-card, .td-semester-header {
-     background-color: rgba(196, 181, 253, 0.16);
-   }
-   
-   /* Inputs — remove blur on focus too */
-   select, input, textarea {
-     backdrop-filter: none !important;
-     -webkit-backdrop-filter: none !important;
-   }
-   
-   /* ---------- 2. Single background paint, not per-page ----------
-      Every page shell (.td-page, .sd-page, .nx-dashboard, .tn-page,
-      .tv-container, .ad-page, .amc-page, .amo-page, .ar-page,
-      .nx-app-shell, .lg-page) currently re-paints a 5-radial +
-      2-pseudo-element gradient on EVERY route change. Paint once
-      on <body> and let page shells be transparent.
-      ------------------------------------------------------------ */
-   html, body {
-     background:
-       radial-gradient(circle at 12% 10%, rgba(243, 232, 255, 0.90) 0%, rgba(243, 232, 255, 0) 42%),
-       radial-gradient(circle at 82% 22%, rgba(124, 58, 237, 0.65) 0%, rgba(124, 58, 237, 0) 55%),
-       radial-gradient(circle at 86% 80%, rgba(88, 28, 135, 0.55) 0%, rgba(88, 28, 135, 0) 52%),
-       radial-gradient(circle at 20% 85%, rgba(168, 85, 247, 0.60) 0%, rgba(168, 85, 247, 0) 55%),
-       radial-gradient(circle at 50% 50%, rgba(192, 132, 252, 0.50) 0%, rgba(192, 132, 252, 0) 70%),
-       linear-gradient(128deg, #d8b4fe 0%, #a78bfa 28%, #7c3aed 58%, #5b21b6 82%, #4c1d95 100%);
-     background-attachment: fixed;
-     background-size: cover;
-   }
-   
-   .ad-page,
-   .amc-page,
-   .amo-page,
-   .ar-page,
-   .lg-page,
-   .nx-dashboard,
-   .nx-app-shell,
-   .sd-page,
-   .sd-guard,
-   .td-page,
-   .tn-page,
-   .tn-guard,
-   .nx-auth-guard,
-   .tv-container {
-     background: transparent !important;
-   }
-   
-   /* The diagonal band + window bars — remove from EVERY page and add once on body::before */
-   .ad-page::before, .amc-page::before, .amo-page::before, .ar-page::before,
-   .lg-page::before, .nx-dashboard::before, .nx-app-shell::before,
-   .sd-page::before, .sd-guard::before, .td-page::before, .tn-page::before,
-   .tn-guard::before, .nx-auth-guard::before, .tv-container::before,
-   .ad-page::after, .amc-page::after, .amo-page::after, .ar-page::after,
-   .lg-page::after, .nx-dashboard::after, .nx-app-shell::after,
-   .sd-page::after, .sd-guard::after, .td-page::after, .tn-page::after,
-   .tn-guard::after, .nx-auth-guard::after, .tv-container::after {
-     display: none !important;
-     content: none !important;
-   }
-   
-   /* One shared diagonal band on body — same visual, painted once */
-   body::before {
-     content: "";
-     position: fixed;
-     inset: -20%;
-     background:
-       linear-gradient(115deg,
-         rgba(255, 255, 255, 0.55) 0%,
-         rgba(255, 255, 255, 0.08) 22%,
-         rgba(168, 85, 247, 0.45) 38%,
-         rgba(233, 213, 255, 0.45) 50%,
-         rgba(124, 58, 237, 0.55) 70%,
-         rgba(76, 29, 149, 0.65) 88%,
-         rgba(49, 16, 100, 0.75) 100%);
-     filter: blur(26px);
-     pointer-events: none;
-     z-index: -1;
-     will-change: transform;
-   }
-   
-   /* ---------- 3. Cheaper shadows ----------
-      The current 7-layer box-shadows render 7 blur passes per element.
-      Collapse to 2 layers: one inset highlight (crisp, cheap) + one
-      soft drop shadow. Visual delta is barely noticeable but GPU
-      cost drops ~70%.
-      ------------------------------------------------------------ */
-   .ad-topbar, .ad-kpi, .ad-panel,
-   .amc-topbar, .amc-panel,
-   .amo-panel, .amo-topbar,
-   .ar-topbar, .ar-panel, .ar-card,
-   .df-panel, .dr-panel, .dr-card,
-   .nx-topbar, .nx-panel, .nx-kpi-card, .nx-record-card,
-   .sd-topbar, .sd-panel, .sd-course-card, .sd-assign-card, .sd-note-card,
-   .td-topbar, .td-panel, .td-kpi, .td-course-card,
-   .tn-topbar, .tn-panel, .tn-kpi-card, .tn-note-card,
-   .tss-panel, .tss-card, .tss-sub,
-   .tv-section, .tv-table,
-   .td-semester-header,
-   .lg-card, .lg-session {
-     box-shadow:
-       0 12px 28px rgba(76, 29, 149, 0.32),
-       inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
-   }
-   
-   /* ---------- 4. content-visibility: auto on lists ----------
-      Cards off-screen are skipped during render — huge first-paint
-      win on long rosters. Add intrinsic size so scrollbar stays stable.
-      ------------------------------------------------------------ */
-   .dr-list > *,
-   .ar-list > *,
-   .nx-roster-list > *,
-   .sd-list > *,
-   .td-courses-grid > *,
-   .tn-list > *,
-   .tss-list > *,
-   .ad-kpis > *,
-   .ad-seats-grid > *,
-   .ad-mobile-cards > *,
-   .amo-cards > *,
-   .ad-courses-grid > * {
-     content-visibility: auto;
-     contain-intrinsic-size: auto 120px;
-   }
-   
-   /* ---------- 5. will-change hints on animated elements only ----------
-      Setting will-change on everything is a footgun (creates too many
-      compositor layers). Limit to elements that actually animate.
-      ------------------------------------------------------------ */
-   .nx-spinner,
-   .nx-spinner::before,
-   .nx-spinner-logo,
-   .nx-sidebar,
-   .nx-mobile-toggle span,
-   .td-btn-primary,
-   .td-course-action-btn,
-   .nx-primary-btn,
-   .df-submit,
-   .tn-primary-btn,
-   .sd-primary-btn,
-   .ar-btn-cancel,
-   .ad-btn-ghost,
-   .ad-btn-logout,
-   .ad-toggle-btn,
-   .amc-back-btn,
-   .amo-back-btn,
-   .ar-logo,
-   .td-logo,
-   .sd-logo,
-   .tn-logo {
-     will-change: transform;
-   }
-   
-   /* Stop promoting elements that don't need it */
-   .nx-sidebar-link,
-   .nx-sidebar-icon,
-   .td-kpi,
-   .nx-kpi-card,
-   .ad-kpi,
-   .tn-kpi-card,
-   .dr-card,
-   .ar-card,
-   .sd-course-card,
-   .td-course-card {
-     will-change: auto;
-   }
-   
-   /* ---------- 6. prefers-reduced-motion + reduced-transparency fallback ---------- */
-   @media (prefers-reduced-motion: reduce) {
-     *, *::before, *::after {
-       animation-duration: 0.01ms !important;
-       animation-iteration-count: 1 !important;
-       transition-duration: 0.01ms !important;
-     }
-   }
-   
-   @media (prefers-reduced-transparency: reduce) {
-     .ad-page, .amc-page, .amo-page, .ar-page, .lg-page,
-     .nx-dashboard, .nx-app-shell, .sd-page, .td-page,
-     .tn-page, .tv-container, .nx-auth-guard, .sd-guard, .tn-guard {
-       background: #4c1d95 !important;
-     }
-     body::before { display: none !important; }
-   }
-   
-   /* ---------- 7. Font smoothing — one global, drop per-element ---------- */
-   * {
-     -webkit-font-smoothing: antialiased;
-     -moz-osx-font-smoothing: grayscale;
-     text-rendering: optimizeSpeed;
-   }
+/* ---------- 1. Global Mobile-Safe Box Sizing & Anti-Overflow ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  width: 100%;
+  min-height: 100%;
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  /* Solid mid-purple fallback so mobile overscroll never flashes black/dark */
+  background-color: #7c3aed;
+}
+
+body {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: clip;
+  position: relative;
+  background-color: #7c3aed;
+  /* Mobile-safe gradient directly on body WITHOUT background-attachment: fixed
+     (which breaks on iOS Safari & Android Chrome and turns dark purple). */
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(243, 232, 255, 0.90) 0%, rgba(243, 232, 255, 0) 45%),
+    radial-gradient(circle at 82% 22%, rgba(124, 58, 237, 0.65) 0%, rgba(124, 58, 237, 0) 58%),
+    radial-gradient(circle at 86% 80%, rgba(88, 28, 135, 0.52) 0%, rgba(88, 28, 135, 0) 55%),
+    radial-gradient(circle at 20% 85%, rgba(168, 85, 247, 0.60) 0%, rgba(168, 85, 247, 0) 58%),
+    radial-gradient(circle at 50% 50%, rgba(192, 132, 252, 0.50) 0%, rgba(192, 132, 252, 0) 72%),
+    linear-gradient(128deg, #d8b4fe 0%, #a78bfa 28%, #7c3aed 58%, #5b21b6 82%, #4c1d95 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* Desktop keeps fixed parallax feel safely */
+@media (min-width: 1025px) and (hover: hover) {
+  body {
+    background-attachment: fixed;
+  }
+}
+
+/* One lightweight diagonal sheen layer — NO giant blur(26px) filter
+   that kills mobile GPUs and clips to a dark rectangle on scroll */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.06) 24%,
+    rgba(168, 85, 247, 0.18) 42%,
+    rgba(233, 213, 255, 0.20) 55%,
+    rgba(124, 58, 237, 0.18) 74%,
+    rgba(76, 29, 149, 0.26) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ---------- 2. Remove duplicate heavy backgrounds on every page shell ---------- */
+.ad-page,
+.amc-page,
+.amo-page,
+.ar-page,
+.lg-page,
+.nx-dashboard,
+.nx-app-shell,
+.sd-page,
+.sd-guard,
+.td-page,
+.tn-page,
+.tn-guard,
+.nx-auth-guard,
+.tv-container,
+.up-container {
+  background: transparent !important;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.ad-page::before, .amc-page::before, .amo-page::before, .ar-page::before,
+.lg-page::before, .nx-dashboard::before, .nx-app-shell::before,
+.sd-page::before, .sd-guard::before, .td-page::before, .tn-page::before,
+.tn-guard::before, .nx-auth-guard::before, .tv-container::before,
+.ad-page::after, .amc-page::after, .amo-page::after, .ar-page::after,
+.lg-page::after, .nx-dashboard::after, .nx-app-shell::after,
+.sd-page::after, .sd-guard::after, .td-page::after, .tn-page::after,
+.tn-guard::after, .nx-auth-guard::after, .tv-container::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* ---------- 3. Kill expensive backdrop-filter & keep glass look ---------- */
+.nx-sidebar,
+.nx-mobile-topbar,
+.nx-spinner,
+.nx-spinner-text,
+.ad-topbar, .ad-kpi, .ad-panel, .ad-seats-box, .ad-seat-metric,
+.ad-mobile-crud-card, .ad-op-card,
+.amc-topbar, .amc-panel, .amc-op-card,
+.amo-panel, .amo-topbar, .amo-op-card,
+.ar-topbar, .ar-panel, .ar-card,
+.df-panel, .df-tabs,
+.dr-panel, .dr-card,
+.lg-card, .lg-session,
+.nx-topbar, .nx-panel, .nx-kpi-card, .nx-record-card,
+.nx-spinner-wrap,
+.sd-topbar, .sd-panel, .sd-course-card, .sd-assign-card, .sd-note-card,
+.td-topbar, .td-panel, .td-kpi, .td-course-card, .td-btn-primary,
+.tn-topbar, .tn-panel, .tn-kpi-card, .tn-note-card,
+.tss-panel, .tss-card, .tss-sub,
+.tv-container, .tv-section, .tv-table,
+.up-card, .up-table,
+.td-semester-header, .td-course-action-btn,
+.nx-guard-card, .sd-guard-card, .tn-guard-card,
+.nx-toast, .sd-toast, .tn-toast, .tss-toast, .tv-error,
+.nx-edit-btn, .nx-cancel-btn, .tn-chip, .tn-cancel-btn,
+.sd-panel-header, .tn-workspace > .tn-panel:last-child .tn-panel-header,
+select, input, textarea {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Compensate translucency so glass panels still pop cleanly */
+.ad-topbar, .ad-panel, .amc-topbar, .amo-topbar, .ar-panel,
+.df-panel, .dr-panel, .nx-topbar, .nx-panel, .sd-topbar, .sd-panel,
+.td-topbar, .td-panel, .tn-topbar, .tn-panel, .tss-panel,
+.tv-section, .up-card {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.ad-kpi, .nx-kpi-card, .td-kpi, .tn-kpi-card,
+.ad-seats-box, .ad-seat-metric, .dr-card, .ar-card,
+.nx-record-card, .sd-course-card, .sd-assign-card, .sd-note-card,
+.tn-note-card, .tss-card, .tss-sub,
+.td-course-card, .td-semester-header {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+/* ---------- 4. Lightweight 2-layer shadows (70% less GPU work) ---------- */
+.ad-topbar, .ad-kpi, .ad-panel,
+.amc-topbar, .amc-panel,
+.amo-panel, .amo-topbar,
+.ar-topbar, .ar-panel, .ar-card,
+.df-panel, .dr-panel, .dr-card,
+.nx-topbar, .nx-panel, .nx-kpi-card, .nx-record-card,
+.sd-topbar, .sd-panel, .sd-course-card, .sd-assign-card, .sd-note-card,
+.td-topbar, .td-panel, .td-kpi, .td-course-card,
+.tn-topbar, .tn-panel, .tn-kpi-card, .tn-note-card,
+.tss-panel, .tss-card, .tss-sub,
+.tv-section, .tv-table, .up-card, .up-table,
+.td-semester-header,
+.lg-card, .lg-session {
+  box-shadow:
+    0 10px 24px rgba(76, 29, 149, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+}
+
+/* ---------- 5. Off-screen rendering optimization for long lists ---------- */
+.dr-list > *,
+.ar-list > *,
+.nx-roster-list > *,
+.sd-list > *,
+.td-courses-grid > *,
+.tn-list > *,
+.tss-list > *,
+.ad-kpis > *,
+.ad-seats-grid > *,
+.ad-mobile-cards > *,
+.amo-cards > *,
+.ad-courses-grid > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+/* ---------- 6. Responsive Mobile Fixes (Tables, Forms, Grids, Touch) ---------- */
+@media (max-width: 768px) {
+  body::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(196, 181, 253, 0.14) 50%,
+      rgba(124, 58, 237, 0.16) 100%
+    );
+  }
+
+  /* Prevent tables from breaking mobile layout */
+  .tv-table,
+  .up-table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+  }
+
+  /* Ensure touch targets are comfortable & no iOS zoom on input focus */
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+
+  /* Prevent horizontal clipping on cards & toolbars */
+  .sd-page, .td-page, .tn-page, .nx-dashboard, .tss-panel, .tv-container, .up-container {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    border-radius: 0 !important;
+  }
+
+  /* Remove scroll fade mask on mobile for instant crisp scrolling */
+  .sd-workspace .sd-list,
+  .tn-workspace .tn-list,
+  .nx-workspace-grid > .nx-panel:last-child > div:last-child,
+  .nx-roster-list {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+}
+
+/* ---------- 7. Reduced motion & transparency accessibility ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html { scroll-behavior: auto; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body { background: #5b21b6 !important; }
+  body::before { display: none !important; }
+}
+
+
+/* Mobile extra-light lavender glass background */
+@media (max-width: 1024px) {
+  html,
+  body {
+    background-color: #ede9fe !important;
+    background-attachment: scroll !important;
+  }
+
+  body {
+    min-height: 100dvh !important;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 50%),
+      radial-gradient(circle at 88% 18%, rgba(221, 214, 254, 0.85) 0%, rgba(221, 214, 254, 0) 55%),
+      linear-gradient(135deg, #f5f3ff 0%, #ede9fe 38%, #ddd6fe 72%, #c4b5fd 100%) !important;
+    background-repeat: no-repeat !important;
+    background-size: cover !important;
+  }
+
+  body::before {
+    display: none !important;
+  }
+}

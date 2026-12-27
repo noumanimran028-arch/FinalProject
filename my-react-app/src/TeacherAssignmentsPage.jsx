@@ -81,7 +81,6 @@ export default function TeacherAssignmentsPage({
         semesterId: String(semesterId || ""),
         courseId: String(courseId || "")
     });
-    const [inputMode, setInputMode] = useState("text");
     const [uploadedFileName, setUploadedFileName] = useState("");
     const [editingAssignment, setEditingAssignment] = useState(null);
     const [selectedAssignmentKey, setSelectedAssignmentKey] = useState(null);
@@ -159,7 +158,6 @@ export default function TeacherAssignmentsPage({
         [courses, selectedScope.departmentId, selectedScope.semesterId, courseId]
     );
 
-    // Single pass: assignment list + note count together.
     const { filteredAssignments, filteredNotesCount } = useMemo(() => {
         const list = [];
         let noteCount = 0;
@@ -184,7 +182,6 @@ export default function TeacherAssignmentsPage({
         return found?.name || "";
     }, [courseName, courses, form.courseId]);
 
-    // Pre-parse card metadata once per filtered list, not per render.
     const assignmentCardsMeta = useMemo(() => {
         const map = new Map();
         for (const a of filteredAssignments) {
@@ -224,7 +221,6 @@ export default function TeacherAssignmentsPage({
         setEditingAssignment(null);
         setSelectedAssignmentKey(null);
         setUploadedFileName("");
-        setInputMode("text");
         setForm({ ...EMPTY_FORM, departmentId: newDeptId, semesterId: firstSemId, courseId: String(courseId || "") });
     }
 
@@ -233,7 +229,6 @@ export default function TeacherAssignmentsPage({
         setEditingAssignment(null);
         setSelectedAssignmentKey(null);
         setUploadedFileName("");
-        setInputMode("text");
         setForm({ ...EMPTY_FORM, departmentId: selectedScope.departmentId, semesterId: newSemId, courseId: String(courseId || "") });
     }
 
@@ -259,8 +254,7 @@ export default function TeacherAssignmentsPage({
             description: item.description || "",
             dueDate: item.dueDate || ""
         });
-        setInputMode(parsed.isFile ? "file" : "text");
-        setUploadedFileName(parsed.fileName || "");
+        setUploadedFileName(parsed.isFile ? (parsed.fileName || "") : "");
         setSelectedAssignmentKey(null);
         setError("");
         setMessage("");
@@ -269,7 +263,6 @@ export default function TeacherAssignmentsPage({
     function handleCancelEdit() {
         setEditingAssignment(null);
         setUploadedFileName("");
-        setInputMode("text");
         setForm({
             ...EMPTY_FORM,
             departmentId: selectedScope.departmentId,
@@ -304,7 +297,6 @@ export default function TeacherAssignmentsPage({
             if (selectedAssignmentKey === itemKey(item)) {
                 setSelectedAssignmentKey(null);
             }
-            // Patch local state instead of full reload.
             setItems((prev) => prev.filter((x) => itemKey(x) !== itemKey(item)));
             setMessage("Assignment deleted.");
         } catch (err) {
@@ -319,6 +311,11 @@ export default function TeacherAssignmentsPage({
         e.stopPropagation();
         setError("");
         setMessage("");
+
+        if (!form.description.trim()) {
+            setError("Please upload an assignment file before saving.");
+            return;
+        }
 
         const payload = {
             departmentId: Number(selectedScope.departmentId || form.departmentId),
@@ -349,7 +346,6 @@ export default function TeacherAssignmentsPage({
                 setEditingAssignment(null);
             } else {
                 await uploadAssignment(uid, payload);
-                // Append optimistic entry; a background refresh is unnecessary.
                 setItems((prev) => [
                     ...prev,
                     {
@@ -368,7 +364,6 @@ export default function TeacherAssignmentsPage({
                 setMessage("Assignment uploaded.");
             }
             setUploadedFileName("");
-            setInputMode("text");
             setForm({
                 ...EMPTY_FORM,
                 departmentId: selectedScope.departmentId,
@@ -488,7 +483,7 @@ export default function TeacherAssignmentsPage({
                     </div>
 
                     <div className="nx-record-card" style={{ flexDirection: "column", alignItems: "flex-start", marginBottom: "20px", gap: "8px" }}>
-                        <h4>Instructions</h4>
+                        <h4>Assignment File</h4>
                         {selectedDescParsed?.isFile ? (
                             <button
                                 type="button"
@@ -499,7 +494,7 @@ export default function TeacherAssignmentsPage({
                             </button>
                         ) : (
                             <p style={{ whiteSpace: "pre-wrap", marginTop: "6px" }}>
-                                {selectedAssignment.description || "No description provided."}
+                                {selectedAssignment.description || "No file uploaded."}
                             </p>
                         )}
                     </div>
@@ -658,32 +653,16 @@ export default function TeacherAssignmentsPage({
                                     </div>
                                 </div>
                                 <div className="nx-field">
-                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-                                        <label>Instructions / Description</label>
-                                        <div style={{ display: "flex", gap: "6px" }}>
-                                            <button type="button" className="nx-cancel-btn" onClick={() => setInputMode("text")}>
-                                                Text
-                                            </button>
-                                            <button type="button" className="nx-cancel-btn" onClick={() => setInputMode("file")}>
-                                                Upload File
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {inputMode === "file" ? (
-                                        <div>
-                                            <input type="file" onChange={handleFileSelect} />
-                                            {uploadedFileName && (
-                                                <small style={{ display: "block", marginTop: "6px", color: "#4c1d95" }}>
-                                                    Encoded: {uploadedFileName}
-                                                </small>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <input
-                                            value={form.description}
-                                            onChange={(e) => setForm({ ...form, description: e.target.value })}
-                                        />
+                                    <label>Assignment File</label>
+                                    <input
+                                        type="file"
+                                        onChange={handleFileSelect}
+                                        required={!editingAssignment}
+                                    />
+                                    {uploadedFileName && (
+                                        <small style={{ display: "block", marginTop: "6px", color: "#4c1d95" }}>
+                                            Uploaded file: {uploadedFileName}
+                                        </small>
                                     )}
                                 </div>
                                 <button className="nx-primary-btn" type="submit" disabled={uploading}>

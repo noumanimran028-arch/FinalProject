@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo, memo } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import {
     getStudentProfileData,
     getAssignments,
@@ -37,7 +37,6 @@ export default function StudentDashboard({ user }) {
     const [readerItem, setReaderItem] = useState(null);
 
     const [solutions, setSolutions] = useState({});
-    const [inputModes, setInputModes] = useState({});
     const [fileNames, setFileNames] = useState({});
     const [submittingId, setSubmittingId] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -69,7 +68,6 @@ export default function StudentDashboard({ user }) {
             setAssignments(list);
 
             const initialSolutions = {};
-            const initialModes = {};
             const initialNames = {};
 
             for (const a of list) {
@@ -81,14 +79,11 @@ export default function StudentDashboard({ user }) {
                     initialSolutions[a.id] = existing.solutionText;
                     const parsed = parseStoredAttachment(existing.solutionText, `submission-${a.id}`);
                     if (parsed.isFile) {
-                        initialModes[a.id] = "file";
                         initialNames[a.id] = parsed.fileName;
                     }
                 }
             }
-            // Reset cleanly on (re)load — do not merge stale previous-user data.
             setSolutions(initialSolutions);
-            setInputModes(initialModes);
             setFileNames(initialNames);
         } catch (err) {
             setError(err.message);
@@ -184,7 +179,6 @@ export default function StudentDashboard({ user }) {
             const encoded = await encodeFileToText(file);
             setSolutions((prev) => ({ ...prev, [assignmentId]: encoded }));
             setFileNames((prev) => ({ ...prev, [assignmentId]: file.name }));
-            setInputModes((prev) => ({ ...prev, [assignmentId]: "file" }));
         } catch (err) {
             setError(err.message);
         }
@@ -193,13 +187,13 @@ export default function StudentDashboard({ user }) {
     async function handleSolutionSubmit(e, assignment) {
         e.preventDefault();
         if (isNoteItem(assignment)) {
-            setError("Notes read-only hain, inka solution submit nahi ho sakta.");
+            setError("Notes are read-only and cannot be submitted as an assignment.");
             return;
         }
 
         const text = (solutions[assignment.id] || "").trim();
         if (!text) {
-            setError("Pehle text likhein ya file upload karein.");
+            setError("Please upload a solution file first.");
             return;
         }
 
@@ -215,7 +209,6 @@ export default function StudentDashboard({ user }) {
                 solutionText: text
             });
 
-            // Patch local state instead of refetching the entire dashboard.
             const submission = {
                 uid,
                 studentId: profile?.id,
@@ -237,7 +230,7 @@ export default function StudentDashboard({ user }) {
                 )
             );
 
-            setMessage(`Assignment #${assignment.id} (${assignment.title}) ka solution submit ho gaya!`);
+            setMessage(`Solution submitted for Assignment #${assignment.id} (${assignment.title})!`);
         } catch (err) {
             setError(err.message);
         } finally {
@@ -267,69 +260,30 @@ export default function StudentDashboard({ user }) {
     }
 
     function renderSubmissionEditor(assignmentId) {
-        const mode = inputModes[assignmentId] || "text";
         const currentValue = solutions[assignmentId] ?? "";
         const displayFileName = fileNames[assignmentId] || "";
-
-        // Only parse if we don't already know it's a file from state.
-        const isStoredFile = mode === "file" && Boolean(currentValue);
+        const isStoredFile = Boolean(displayFileName) && Boolean(currentValue);
 
         return (
             <div className="sd-field">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-                    <label>Your Solution</label>
-                    <div style={{ display: "flex", gap: "6px" }}>
-                        <button
-                            type="button"
-                            className="sd-cancel-btn"
-                            onClick={() => setInputModes((prev) => ({ ...prev, [assignmentId]: "text" }))}
-                        >
-                            Text
-                        </button>
-                        <button
-                            type="button"
-                            className="sd-cancel-btn"
-                            onClick={() => setInputModes((prev) => ({ ...prev, [assignmentId]: "file" }))}
-                        >
-                            Upload File
-                        </button>
-                    </div>
-                </div>
-
-                {mode === "file" ? (
-                    <div>
-                        <input
-                            type="file"
-                            onChange={(e) => handleSolutionFileChange(e, assignmentId)}
-                        />
-                        {displayFileName && (
-                            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "6px" }}>
-                                <small>Attached: {displayFileName}</small>
-                                {isStoredFile && (
-                                    <button
-                                        type="button"
-                                        className="sd-cancel-btn"
-                                        onClick={() => downloadStoredAttachment(currentValue, displayFileName)}
-                                    >
-                                        Download
-                                    </button>
-                                )}
-                            </div>
+                <label style={{ display: "block", marginBottom: "6px" }}>Upload Solution File</label>
+                <input
+                    type="file"
+                    onChange={(e) => handleSolutionFileChange(e, assignmentId)}
+                />
+                {displayFileName && (
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "6px" }}>
+                        <small>Attached: {displayFileName}</small>
+                        {isStoredFile && (
+                            <button
+                                type="button"
+                                className="sd-cancel-btn"
+                                onClick={() => downloadStoredAttachment(currentValue, displayFileName)}
+                            >
+                                Download
+                            </button>
                         )}
                     </div>
-                ) : (
-                    <textarea
-                        className="sd-textarea"
-                        placeholder="Apna solution yahan likhein..."
-                        value={currentValue}
-                        onChange={(e) =>
-                            setSolutions((prev) => ({
-                                ...prev,
-                                [assignmentId]: e.target.value
-                            }))
-                        }
-                        required
-                    />
                 )}
             </div>
         );
@@ -414,7 +368,7 @@ export default function StudentDashboard({ user }) {
             )}
 
             {loading ? (
-                <div className="sd-empty">Loading student record & courses...</div>
+                <div className="sd-empty">Loading student record &amp; courses...</div>
             ) : viewMode === "courses" ? (
                 <section className="sd-panel">
                     <div className="sd-panel-header">
@@ -635,7 +589,7 @@ export default function StudentDashboard({ user }) {
                                 </div>
                             ) : (
                                 <div className="sd-empty">
-                                    Is course ke liye abhi koi assignment upload nahi hui.
+                                    No assignments have been uploaded for this course yet.
                                 </div>
                             )}
                         </section>
@@ -681,7 +635,7 @@ export default function StudentDashboard({ user }) {
                                 </div>
                             ) : (
                                 <div className="sd-empty">
-                                    Is course ke liye abhi koi notes upload nahi hue.
+                                    No notes have been uploaded for this course yet.
                                 </div>
                             )}
                         </section>
